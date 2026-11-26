@@ -1,0 +1,1086 @@
+openapi: 3.0.3
+info:
+  title: readablePDF Stage 2 API
+  version: 2.0.0
+  description: |
+    API for document translation, text-to-speech, and interactive reading.
+    Extends Stage 1 OCR API with Stage 2 capabilities.
+  contact:
+    name: readablePDF Team
+    email: support@readablepdf.example
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+
+tags:
+  - name: Stage 1 - Document Processing
+    description: Original OCR and document processing endpoints
+  - name: Stage 2 - Translation
+    description: Document translation endpoints
+  - name: Stage 2 - TTS
+    description: Text-to-speech synthesis endpoints
+  - name: Stage 2 - Pipeline
+    description: End-to-end pipeline orchestration
+
+paths:
+  # Stage 1 endpoints (inherited)
+  /api/health:
+    get:
+      tags: [Stage 1 - Document Processing]
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/documents/upload:
+    post:
+      tags: [Stage 1 - Document Processing]
+      summary: Upload a document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+
+  /api/documents/{document_id}/process:
+    post:
+      tags: [Stage 1 - Document Processing]
+      summary: Start document processing
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessingRequest'
+      responses:
+        '200':
+          description: Processing started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingResponse'
+
+  /api/jobs/{job_id}:
+    get:
+      tags: [Stage 1 - Document Processing]
+      summary: Get job status
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+
+  /api/documents/{document_id}:
+    get:
+      tags: [Stage 1 - Document Processing]
+      summary: Get document info
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Document info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentInfo'
+
+  /api/documents/{document_id}/download:
+    get:
+      tags: [Stage 1 - Document Processing]
+      summary: Download document output
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [searchable, clean, json, text]
+      responses:
+        '200':
+          description: File download
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: string
+                format: binary
+            text/plain:
+              schema:
+                type: string
+                format: binary
+
+  /api/documents/{document_id}/corrections:
+    get:
+      tags: [Stage 1 - Document Processing]
+      summary: Get correction suggestions
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Correction data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectionResponse'
+
+  /api/documents/{document_id}/corrections/bulk:
+    post:
+      tags: [Stage 1 - Document Processing]
+      summary: Submit bulk correction decisions
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkCorrectionRequest'
+      responses:
+        '200':
+          description: Corrections applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkCorrectionResponse'
+
+  /api/documents/{document_id}/corrections/{correction_id}:
+    post:
+      tags: [Stage 1 - Document Processing]
+      summary: Submit single correction decision
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: correction_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionDecisionRequest'
+      responses:
+        '200':
+          description: Correction applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectionDecisionResponse'
+
+  # Stage 2 - Translation
+  /api/stage2/translate:
+    post:
+      tags: [Stage 2 - Translation]
+      summary: Translate document text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TranslationRequest'
+      responses:
+        '200':
+          description: Translation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranslationResponse'
+        '400':
+          description: Invalid request
+        '500':
+          description: Translation failed
+
+  /api/stage2/translate/batch:
+    post:
+      tags: [Stage 2 - Translation]
+      summary: Translate multiple texts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchTranslationRequest'
+      responses:
+        '200':
+          description: Batch translation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchTranslationResponse'
+
+  /api/stage2/translate/languages:
+    get:
+      tags: [Stage 2 - Translation]
+      summary: Get supported language pairs
+      responses:
+        '200':
+          description: Supported languages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageListResponse'
+
+  # Stage 2 - TTS
+  /api/stage2/tts:
+    post:
+      tags: [Stage 2 - TTS]
+      summary: Synthesize speech from text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TTSRequest'
+      responses:
+        '200':
+          description: Audio file
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TTSResponse'
+        '400':
+          description: Invalid request
+        '500':
+          description: Synthesis failed
+
+  /api/stage2/tts/longform:
+    post:
+      tags: [Stage 2 - TTS]
+      summary: Synthesize long-form text with sentence chunking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LongFormTTSRequest'
+      responses:
+        '200':
+          description: Audio file
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TTSResponse'
+
+  /api/stage2/tts/voices:
+    get:
+      tags: [Stage 2 - TTS]
+      summary: List available voices
+      parameters:
+        - name: backend
+          in: query
+          schema:
+            type: string
+            enum: [coqui, bark, silero]
+            default: coqui
+      responses:
+        '200':
+          description: Available voices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoicesResponse'
+
+  # Stage 2 - Pipeline
+  /api/stage2/pipeline:
+    post:
+      tags: [Stage 2 - Pipeline]
+      summary: Run full Stage 2 pipeline (translate + TTS)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineRequest'
+      responses:
+        '200':
+          description: Pipeline result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineResponse'
+        '202':
+          description: Pipeline started (async)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineJobResponse'
+
+  /api/stage2/pipeline/{job_id}:
+    get:
+      tags: [Stage 2 - Pipeline]
+      summary: Get pipeline job status
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pipeline job status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineJobStatus'
+
+  /api/stage2/pipeline/{job_id}/results:
+    get:
+      tags: [Stage 2 - Pipeline]
+      summary: Get pipeline results
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pipeline results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineResults'
+
+  # Stage 2 - Interactive Reading
+  /api/stage2/reading/{document_id}/timing-map:
+    get:
+      tags: [Stage 2 - Pipeline]
+      summary: Get timing map for synchronized reading
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: kin
+      responses:
+        '200':
+          description: Timing map
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimingMapResponse'
+
+  /api/stage2/reading/{document_id}/translation:
+    get:
+      tags: [Stage 2 - Pipeline]
+      summary: Get translated document
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: target_language
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Translated document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranslatedDocumentResponse'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy]
+          example: "healthy"
+
+    UploadResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        filename:
+          type: string
+          example: "document.pdf"
+        size:
+          type: integer
+          example: 1024000
+        detected_type:
+          type: string
+          example: ".pdf"
+        status:
+          type: string
+          example: "uploaded"
+
+    ProcessingRequest:
+      type: object
+      required: [output_format]
+      properties:
+        output_format:
+          type: string
+          enum: [searchable_pdf, simple_pdf, text]
+          example: "simple_pdf"
+        language:
+          type: string
+          enum: [eng, kin, ara]
+          default: "eng"
+          example: "eng"
+
+    ProcessingResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        job_id:
+          type: string
+        status:
+          type: string
+          enum: [queued]
+          example: "queued"
+
+    JobStatus:
+      type: object
+      properties:
+        job_id:
+          type: string
+        status:
+          type: string
+          enum: [queued, started, finished, failed]
+        result:
+          type: object
+          nullable: true
+        error:
+          type: string
+          nullable: true
+
+    DocumentInfo:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        job_id:
+          type: string
+          nullable: true
+        outputs:
+          type: object
+          properties:
+            searchable_pdf:
+              type: boolean
+            clean_pdf:
+              type: boolean
+            json:
+              type: boolean
+            correction_report:
+              type: boolean
+        result:
+          type: object
+          nullable: true
+        error:
+          type: string
+          nullable: true
+
+    CorrectionResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        summary:
+          type: object
+        corrections:
+          type: array
+          items:
+            $ref: '#/components/schemas/CorrectionItem'
+        correction_statistics:
+          $ref: '#/components/schemas/CorrectionStatistics'
+
+    CorrectionItem:
+      type: object
+      properties:
+        id:
+          type: string
+        page:
+          type: integer
+        block_index:
+          type: integer
+        paragraph_index:
+          type: integer
+        line_index:
+          type: integer
+        word_index:
+          type: integer
+        original:
+          type: string
+        corrected:
+          type: string
+        previous:
+          type: string
+          nullable: true
+        following:
+          type: string
+          nullable: true
+        method:
+          type: string
+        context_score:
+          type: integer
+        status:
+          type: string
+          enum: [needs_review, auto_applied, accepted, rejected]
+        decision:
+          type: string
+          nullable: true
+        effective_status:
+          type: string
+
+    CorrectionStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        pending_review:
+          type: integer
+        accepted:
+          type: integer
+        rejected:
+          type: integer
+        auto_applied:
+          type: integer
+
+    BulkCorrectionRequest:
+      type: object
+      required: [decisions]
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkCorrectionItem'
+
+    BulkCorrectionItem:
+      type: object
+      required: [correction_id, decision]
+      properties:
+        correction_id:
+          type: string
+        decision:
+          type: string
+          enum: [accepted, rejected]
+
+    BulkCorrectionResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        updated_count:
+          type: integer
+        decisions:
+          type: array
+          items:
+            type: object
+            properties:
+              correction_id:
+                type: string
+              decision:
+                type: string
+        job_id:
+          type: string
+        status:
+          type: string
+
+    CorrectionDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [accepted, rejected]
+
+    CorrectionDecisionResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        correction_id:
+          type: string
+        decision:
+          type: string
+        job_id:
+          type: string
+        status:
+          type: string
+
+    # Stage 2 Schemas
+    TranslationRequest:
+      type: object
+      required: [document_id, source_language, target_language]
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        source_language:
+          type: string
+          enum: [eng, kin, ara, fr, es, de]
+          example: "eng"
+        target_language:
+          type: string
+          enum: [eng, kin, ara, fr, es, de, sw, am]
+          example: "kin"
+        model:
+          type: string
+          default: "facebook/nllb-200-distilled-600M"
+          example: "facebook/nllb-200-distilled-600M"
+
+    TranslationResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        source_language:
+          type: string
+        target_language:
+          type: string
+        translated_text:
+          type: string
+        translations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SentenceTranslation'
+        model:
+          type: string
+        total_latency_ms:
+          type: integer
+
+    SentenceTranslation:
+      type: object
+      properties:
+        source_text:
+          type: string
+        translated_text:
+          type: string
+        source_lang:
+          type: string
+        target_lang:
+          type: string
+        latency_ms:
+          type: integer
+        cached:
+          type: boolean
+
+    BatchTranslationRequest:
+      type: object
+      required: [texts, source_language, target_language]
+      properties:
+        texts:
+          type: array
+          items:
+            type: string
+        source_language:
+          type: string
+        target_language:
+          type: string
+        model:
+          type: string
+          default: "facebook/nllb-200-distilled-600M"
+
+    BatchTranslationResponse:
+      type: object
+      properties:
+        translations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SentenceTranslation'
+        total_latency_ms:
+          type: integer
+
+    LanguageListResponse:
+      type: object
+      properties:
+        source_languages:
+          type: array
+          items:
+            type: string
+        target_languages:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    TTSRequest:
+      type: object
+      required: [text, language]
+      properties:
+        text:
+          type: string
+          example: "Hello world"
+        language:
+          type: string
+          enum: [eng, kin, ara, fr, es, de]
+          example: "eng"
+        speaker:
+          type: string
+          nullable: true
+          example: "v2/en_speaker_0"
+        backend:
+          type: string
+          enum: [coqui, bark, silero]
+          default: "coqui"
+        model:
+          type: string
+          default: "tts_models/multilingual/multi-dataset/xtts_v2"
+        speed:
+          type: number
+          default: 1.0
+          minimum: 0.25
+          maximum: 2.0
+
+    LongFormTTSRequest:
+      allOf:
+        - $ref: '#/components/schemas/TTSRequest'
+        - type: object
+          properties:
+            max_sentence_length:
+              type: integer
+              default: 500
+              minimum: 100
+              maximum: 1000
+
+    TTSResponse:
+      type: object
+      properties:
+        audio_url:
+          type: string
+          format: uri
+        duration_seconds:
+          type: number
+        sample_rate:
+          type: integer
+        latency_ms:
+          type: integer
+        backend:
+          type: string
+        model:
+          type: string
+
+    VoicesResponse:
+      type: object
+      properties:
+        backend:
+          type: string
+        voices:
+          type: array
+          items:
+            type: string
+
+    PipelineRequest:
+      type: object
+      required: [document_id, source_language, target_language]
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        source_language:
+          type: string
+          enum: [eng, kin, ara]
+          example: "eng"
+        target_language:
+          type: string
+          enum: [eng, kin, ara, fr, es, de, sw, am]
+          example: "kin"
+        translation_model:
+          type: string
+          default: "facebook/nllb-200-distilled-600M"
+        tts_backend:
+          type: string
+          enum: [coqui, bark, silero]
+          default: "coqui"
+        tts_model:
+          type: string
+          default: "tts_models/multilingual/multi-dataset/xtts_v2"
+        tts_speaker:
+          type: string
+          nullable: true
+        async:
+          type: boolean
+          default: false
+
+    PipelineResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        source_language:
+          type: string
+        target_language:
+          type: string
+        translated_text:
+          type: string
+        audio_url:
+          type: string
+          format: uri
+        timing_map:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimingMapEntry'
+        preprocessing_time_ms:
+          type: integer
+        translation_time_ms:
+          type: integer
+        tts_time_ms:
+          type: integer
+        total_time_ms:
+          type: integer
+
+    PipelineJobResponse:
+      type: object
+      properties:
+        job_id:
+          type: string
+        status:
+          type: string
+          enum: [queued]
+        document_id:
+          type: string
+
+    PipelineJobStatus:
+      type: object
+      properties:
+        job_id:
+          type: string
+        status:
+          type: string
+          enum: [queued, processing, completed, failed]
+        progress:
+          type: string
+        result:
+          $ref: '#/components/schemas/PipelineResults'
+          nullable: true
+        error:
+          type: string
+          nullable: true
+
+    PipelineResults:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        source_language:
+          type: string
+        target_language:
+          type: string
+        translated_text:
+          type: string
+        audio_url:
+          type: string
+          format: uri
+        timing_map:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimingMapEntry'
+        translations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SentenceTranslation'
+        tts_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TTSResult'
+        combined_audio_path:
+          type: string
+          nullable: true
+        preprocessing_time_ms:
+          type: integer
+        translation_time_ms:
+          type: integer
+        tts_time_ms:
+          type: integer
+        total_time_ms:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+
+    TTSResult:
+      type: object
+      properties:
+        audio_path:
+          type: string
+        text:
+          type: string
+        language:
+          type: string
+        speaker:
+          type: string
+          nullable: true
+        duration_seconds:
+          type: number
+        latency_ms:
+          type: integer
+        backend:
+          type: string
+        model_name:
+          type: string
+
+    TimingMapEntry:
+      type: object
+      properties:
+        sentence_index:
+          type: integer
+        text:
+          type: string
+        start_ms:
+          type: integer
+        end_ms:
+          type: integer
+        duration_ms:
+          type: integer
+        word_count:
+          type: integer
+
+    TimingMapResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        language:
+          type: string
+        timing_map:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimingMapEntry'
+        total_duration_ms:
+          type: integer
+
+    TranslatedDocumentResponse:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        source_language:
+          type: string
+        target_language:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/TranslatedSection'
+        full_text:
+          type: string
+
+    TranslatedSection:
+      type: object
+      properties:
+        title:
+          type: string
+        level:
+          type: integer
+        page_start:
+          type: integer
+        page_end:
+          type: integer
+        sentences:
+          type: array
+          items:
+            $ref: '#/components/schemas/TranslatedSentence'
+
+    TranslatedSentence:
+      type: object
+      properties:
+        source_text:
+          type: string
+        translated_text:
+          type: string
+        start_ms:
+          type: integer
+        end_ms:
+          type: integer

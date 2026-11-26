@@ -1,0 +1,41 @@
+number,kinyarwanda,pronunciation,notes
+0,zéro,ze-ro,"French loanword, commonly used"
+1,rimwe,rim-we,
+2,kabiri,ka-bi-ri,
+3,gatatu,ga-ta-tu,
+4,kane,ka-ne,
+5,gatanu,ga-ta-nu,
+6,gatandatu,ga-tan-da-tu,
+7,karindwi,ka-rind-wi,
+8,umunani,u-mu-na-ni,
+9,icyenda,i-cyen-da,
+10,icumi,i-cu-mi,
+11,icumi na rimwe,i-cu-mi na rim-we,
+12,icumi na kabiri,i-cu-mi na ka-bi-ri,
+13,icumi na gatatu,i-cu-mi na ga-ta-tu,
+14,icumi na kane,i-cu-mi na ka-ne,
+15,icumi na gatanu,i-cu-mi na ga-ta-nu,
+16,icumi na gatandatu,i-cu-mi na ga-tan-da-tu,
+17,icumi na karindwi,i-cu-mi na ka-rind-wi,
+18,icumi na umunani,i-cu-mi na u-mu-na-ni,
+19,icumi na icyenda,i-cu-mi na i-cyen-da,
+20,makumi abiri,ma-ku-mi a-bi-ri,
+21,makumi abiri na rimwe,ma-ku-mi a-bi-ri na rim-we,
+30,makumi atatu,ma-ku-mi a-ta-tu,
+40,makumi ane,ma-ku-mi a-ne,
+50,makumi atanu,ma-ku-mi a-ta-nu,
+60,makumi atandatu,ma-ku-mi a-tan-da-tu,
+70,makumi arindwi,ma-ku-mi a-rind-wi,
+80,makumi amunani,ma-ku-mi a-mu-na-ni,
+90,makumi ayenda,ma-ku-mi a-yen-da,
+100,ikibo,ki-bo,
+101,ikibo na rimwe,ki-bo na rim-we,
+200,ibibo bibiri,i-bi-bo bi-bi-ri,
+1000,ukubiri,u-ku-bi-ri,
+1001,ukubiri na rimwe,u-ku-bi-ri na rim-we,
+10000,miriyoni,mi-ri-yo-ni,"Loanword"
+100000,miriyoni cumi,mi-ri-yo-ni i-cu-mi,
+1000000,miriyoni,mi-ri-yo-ni,"Same word, context-dependent"
+1.5,ikibo na gatanu,ki-bo na ga-ta-nu,"Decimal: 'point' or 'na'"
+3.14,gatatu point kane na kane,ga-ta-tu point ka-ne na ka-ne,"Pi approximation"
+1000000,umiriyoni,u-mi-ri-yo-ni,"Alternative for million"

@@ -1,0 +1,59 @@
+# Stage 1 base requirements
+fastapi
+uvicorn[standard]
+python-multipart
+ocrmypdf
+pytesseract
+opencv-python-headless
+pymupdf
+pikepdf
+reportlab
+pillow
+numpy
+sqlalchemy
+redis
+rq
+pydantic
+jiwer
+rapidfuzz
+pytest
+wordfreq
+arabic-reshaper
+python-bidi
+
+# Stage 2 additions
+# Translation
+transformers==4.41.2
+torch
+torchaudio
+sentencepiece
+accelerate
+sacremoses
+six
+
+# TTS
+coqui-tts[codec]
+# Alternative TTS options (comment out if using one)
+# coqui-tts
+# bark
+# silero
+
+# Audio processing
+librosa
+soundfile
+pydub
+
+# Evaluation
+numpy
+pandas
+scikit-learn
+nltk
+scipy
+
+# Pipeline
+pydantic-settings
+python-dotenv
+
+# Optional: faster inference
+# onnxruntime
+# optimum

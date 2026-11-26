@@ -1,0 +1,60 @@
+services:
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    volumes: ["data:/data"]
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATA_DIR=/data
+    depends_on: [redis]
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+
+  worker:
+    build: ./backend
+    command: rq worker ocr --url redis://redis:6379
+    volumes: ["data:/data"]
+    environment:
+      - DATA_DIR=/data
+    depends_on: [redis]
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+
+  ml-worker:
+    build: ./backend
+    command: rq worker ml --url redis://redis:6379
+    volumes: ["data:/data", "model-cache:/root/.cache"]
+    environment:
+      - DATA_DIR=/data
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface
+      - HF_HOME=/root/.cache/huggingface
+    depends_on: [redis]
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 4G
+
+  redis:
+    image: redis:7-alpine
+    volumes: ["redis-data:/data"]
+
+  # Frontend (uncomment when frontend Dockerfile exists)
+  # web:
+  #   build: ./frontend
+  #   ports: ["3000:80"]
+  #   depends_on: [api]
+
+volumes:
+  data:
+  redis-data:
+  model-cache:

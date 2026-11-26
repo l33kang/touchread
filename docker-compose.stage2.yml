@@ -1,0 +1,116 @@
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/data
+      - model-cache:/home/appuser/.local/share/tts
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATA_DIR=/data
+      - TTS_HOME=/home/appuser/.local/share/tts
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    restart: unless-stopped
+
+  worker-ocr:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: rq worker ocr --url redis://redis:6379
+    volumes:
+      - data:/data
+    environment:
+      - DATA_DIR=/data
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8G
+        reservations:
+          cpus: "2"
+          memory: 4G
+    restart: unless-stopped
+
+  worker-ml:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: rq worker ml --url redis://redis:6379
+    volumes:
+      - data:/data
+      - model-cache:/home/appuser/.local/share/tts
+    environment:
+      - DATA_DIR=/data
+      - TTS_HOME=/home/appuser/.local/share/tts
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface
+      - HF_HOME=/root/.cache/huggingface
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 16G
+        reservations:
+          cpus: "4"
+          memory: 8G
+    restart: unless-stopped
+
+  worker-corrections:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: rq worker corrections --url redis://redis:6379
+    volumes:
+      - data:/data
+    environment:
+      - DATA_DIR=/data
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+        reservations:
+          cpus: "1"
+          memory: 2G
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    restart: unless-stopped
+
+volumes:
+  data:
+  redis-data:
+  model-cache:
+
+networks:
+  default:
+    name: readablepdf-stage2-network

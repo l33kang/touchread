@@ -1,0 +1,78 @@
+"""Tests for Stage 2 TTS."""
+
+from app.stage2.tts import (
+    TTSConfig,
+    TTSEngine,
+    get_tts_backend_status,
+    list_available_voices,
+)
+
+
+def test_tts_config_defaults():
+    config = TTSConfig()
+    assert config.backend == "coqui"
+    assert config.model_name == "tts_models/multilingual/multi-dataset/xtts_v2"
+    assert config.language == "en"
+    assert config.device == "auto"
+    assert config.sample_rate == 22050
+    assert config.split_sentences is True
+
+
+def test_tts_config_custom():
+    config = TTSConfig(
+        backend="bark",
+        model_name="custom/model",
+        speaker="v2/en_speaker_0",
+        language="en",
+        output_dir="/tmp/tts",
+    )
+    assert config.backend == "bark"
+    assert config.speaker == "v2/en_speaker_0"
+    assert config.output_dir == "/tmp/tts"
+
+
+def test_get_tts_backend_status():
+    status = get_tts_backend_status()
+    assert "coqui" in status
+    assert "bark" in status
+    assert "silero" in status
+    assert "torch_audio" in status
+    # Values are booleans
+    assert all(isinstance(v, bool) for v in status.values())
+
+
+def test_list_available_voices_coqui():
+    voices = list_available_voices("coqui")
+    # Returns empty list if not available, or list of speakers
+    assert isinstance(voices, list)
+
+
+def test_list_available_voices_bark():
+    voices = list_available_voices("bark")
+    assert isinstance(voices, list)
+    if voices:
+        assert all(v.startswith("v2/") for v in voices)
+
+
+def test_list_available_voices_silero():
+    voices = list_available_voices("silero")
+    assert isinstance(voices, list)
+    if voices:
+        assert "v3_en" in voices or "v4_en" in voices
+
+
+class TestTTSEngine:
+    """Integration tests for TTSEngine (require model download)."""
+
+    def test_engine_init(self):
+        config = TTSConfig(
+            backend="coqui",
+            device="cpu",
+            output_dir="/tmp/tts_test",
+        )
+        engine = TTSEngine(config)
+        assert engine.config.backend == "coqui"
+        assert engine._model is None  # Lazy loading
+
+    # Note: Actual synthesis tests require downloading models
+    # and are better run as integration tests separately
