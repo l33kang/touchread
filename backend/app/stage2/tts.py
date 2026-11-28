@@ -40,6 +40,12 @@ try:
 except ImportError:
     SILERO_AVAILABLE = False
 
+try:
+    import transformers
+    MMS_AVAILABLE = True
+except ImportError:
+    MMS_AVAILABLE = False
+
 def _apply_xtts_compatibility() -> None:
     """Apply compatibility fixes required by XTTS v2 on Python 3.12."""
     if not COQUI_TTS_AVAILABLE or not TORCH_AUDIO_AVAILABLE:
@@ -103,7 +109,7 @@ class TTSResult:
 @dataclass
 class TTSConfig:
     """Configuration for TTS synthesis."""
-    backend: str = "coqui"  # "coqui", "bark", "silero", "auto"
+    backend: str = "coqui"  # "coqui", "bark", "silero", "mms", "auto"
     model_name: str = "tts_models/multilingual/multi-dataset/xtts_v2"
     speaker: Optional[str] = None
     language: str = "en"
@@ -122,6 +128,7 @@ class TTSEngine:
         self.config = config or TTSConfig()
         self._model = None
         self._device = None
+        self._mms_processor = None
         self._output_dir = Path(self.config.output_dir) if self.config.output_dir else None
 
         if self._output_dir:
@@ -181,6 +188,42 @@ class TTSEngine:
         )
         self._model.to(self._device)
 
+    def _load_mms(self) -> None:
+        """Load a Hugging Face MMS VITS model."""
+        if not MMS_AVAILABLE:
+            raise RuntimeError("MMS TTS requires the transformers package.")
+
+        import torch
+
+        # MMS checkpoints use the legacy torch weight_norm representation.
+        if hasattr(torch.nn.utils.parametrizations, "weight_norm"):
+            delattr(torch.nn.utils.parametrizations, "weight_norm")
+
+        from transformers import AutoProcessor, VitsModel
+
+        model_name = self.config.model_name
+        if not model_name or model_name == TTSConfig().model_name:
+            if self.config.language in ("kin",):
+                model_name = "facebook/mms-tts-kin"
+            elif self.config.language in ("eng", "en"):
+                model_name = "facebook/mms-tts-eng"
+            else:
+                raise ValueError(
+                    f"Specify an MMS model_name for language {self.config.language!r}."
+                )
+
+        self._device = self._get_device()
+        self._mms_processor = AutoProcessor.from_pretrained(model_name)
+        self._model = VitsModel.from_pretrained(model_name).to(self._device)
+        self.config.model_name = model_name
+        self.config.sample_rate = self._model.config.sampling_rate
+        logger.info(
+            "MMS TTS loaded: model=%s device=%s sample_rate=%s",
+            model_name,
+            self._device,
+            self.config.sample_rate,
+        )
+
     def _ensure_model(self) -> None:
         """Load model if not already loaded."""
         if self._model is not None:
@@ -196,7 +239,10 @@ class TTSEngine:
             elif SILERO_AVAILABLE:
                 backend = "silero"
             else:
-                raise RuntimeError("No TTS backend available. Install coqui-tts, bark, or silero")
+                raise RuntimeError(
+                    "No TTS backend available. Install coqui-tts, bark, silero, "
+                    "or transformers for MMS."
+                )
 
         self.config.backend = backend
 
@@ -206,6 +252,8 @@ class TTSEngine:
             self._load_bark()
         elif backend == "silero":
             self._load_silero()
+        elif backend == "mms":
+            self._load_mms()
         else:
             raise ValueError(f"Unknown TTS backend: {backend}")
 
@@ -225,6 +273,7 @@ class TTSEngine:
         language: Optional[str] = None,
         speaker: Optional[str] = None,
         speed: Optional[float] = None,
+        filename: Optional[str] = None,
     ) -> TTSResult:
         """Synthesize speech from text."""
         if not text or not text.strip():
@@ -236,7 +285,13 @@ class TTSEngine:
         spk = speaker or self.config.speaker
         spd = speed if speed is not None else self.config.speed
 
-        output_path = self._get_output_path()
+        if filename is None:
+            output_path = self._get_output_path()
+        else:
+            if Path(filename).name != filename or "/" in filename or "\\" in filename:
+                raise ValueError("filename must be a file name, not a path")
+            output_dir = self._output_dir or Path.cwd()
+            output_path = str(output_dir / filename)
         start = time.time()
 
         backend = self.config.backend.lower()
@@ -247,6 +302,8 @@ class TTSEngine:
             result = self._synthesize_bark(text, lang, spk, output_path, spd)
         elif backend == "silero":
             result = self._synthesize_silero(text, lang, spk, output_path, spd)
+        elif backend == "mms":
+            self._synthesize_mms(text, output_path)
         else:
             raise ValueError(f"Unknown backend: {backend}")
 
@@ -352,6 +409,21 @@ class TTSEngine:
 
         import soundfile as sf
         sf.write(output_path, audio[0].numpy(), self.config.sample_rate)
+
+    def _synthesize_mms(self, text: str, output_path: str) -> None:
+        """Synthesize using Hugging Face MMS VITS."""
+        import soundfile as sf
+        import torch
+
+        if self._model is None or self._mms_processor is None:
+            raise RuntimeError("MMS model is not loaded.")
+
+        inputs = self._mms_processor(text=text, return_tensors="pt")
+        inputs = {key: value.to(self._device) for key, value in inputs.items()}
+        with torch.no_grad():
+            output = self._model(**inputs)
+        waveform = output.waveform[0].detach().cpu().float().numpy()
+        sf.write(output_path, waveform, self.config.sample_rate)
 
     def _get_audio_duration(self, audio_path: str) -> float:
         """Get audio duration in seconds."""
@@ -529,5 +601,6 @@ def get_tts_backend_status() -> dict:
         "coqui": COQUI_TTS_AVAILABLE,
         "bark": BARK_AVAILABLE,
         "silero": SILERO_AVAILABLE,
+        "mms": MMS_AVAILABLE,
         "torch_audio": TORCH_AUDIO_AVAILABLE,
     }

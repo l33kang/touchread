@@ -33,6 +33,7 @@ six
 
 # TTS
 coqui-tts[codec]
+requests
 # Alternative TTS options (comment out if using one)
 # coqui-tts
 # bark

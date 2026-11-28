@@ -36,6 +36,7 @@ def test_get_tts_backend_status():
     assert "coqui" in status
     assert "bark" in status
     assert "silero" in status
+    assert "mms" in status
     assert "torch_audio" in status
     # Values are booleans
     assert all(isinstance(v, bool) for v in status.values())
