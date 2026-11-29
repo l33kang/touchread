@@ -65,7 +65,7 @@ docker compose up --build -d
 
 ---
 
-## API Endpoints
+## API Endpoints 
 
 ### Stage 1 (OCR)
 | Method | Endpoint | Description |
