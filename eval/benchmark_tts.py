@@ -214,6 +214,11 @@ def main():
         type=int,
         default=1,
     )
+    parser.add_argument(
+        "--generate-only",
+        action="store_true",
+        help="Generate audio files only; do not run or save benchmark metrics.",
+    )
 
     args = parser.parse_args()
 
@@ -249,12 +254,17 @@ def main():
     else:
         from app.stage2.tts import TTSConfig, TTSEngine
 
+        audio_dir = (
+            output_dir / "quality_audio" / args.backend
+            if args.generate_only
+            else output_dir / "audio"
+        )
         config = TTSConfig(
             backend="mms",
             model_name=args.model,
             language=args.language,
             device="cpu",
-            output_dir=str(output_dir / "audio"),
+            output_dir=str(audio_dir),
         )
 
         print("Loading MMS model...")
@@ -270,6 +280,37 @@ def main():
 
         print(f"Model load time: {load_seconds:.2f}s")
         print()
+
+    if args.generate_only:
+        audio_dir = output_dir / "quality_audio" / args.backend
+        audio_dir.mkdir(parents=True, exist_ok=True)
+        print()
+        print("=" * 70)
+        print("AUDIO GENERATION ONLY")
+        print("=" * 70)
+        print(f"Output: {audio_dir}")
+        print()
+        for index, row in enumerate(sentences, 1):
+            sentence_id = row["id"]
+            text = row["text"]
+            filename = audio_dir / f"{sentence_id}.wav"
+            print(
+                f"[{index:02d}/{len(sentences)}] "
+                f"Generating {sentence_id}..."
+            )
+            if args.backend == "mbaza":
+                result = engine.synthesize(text, lang=args.language)
+                filename.write_bytes(result.audio_bytes)
+            else:
+                engine.synthesize(
+                    text,
+                    language=args.language,
+                    filename=filename.name,
+                )
+
+        print()
+        print(f"Generated {len(sentences)} audio files in: {audio_dir}")
+        return
 
     results = benchmark(
         sentences,

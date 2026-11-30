@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.class
+
+# Virtual environments
+.venv/
+.venv312/
+venv/
+env/
+
+# Environment files
+.env
+
+# Generated evaluation results
+eval/results/
+
+# Generated audio
+*.wav
+*.mp3
+*.flac
+
+# Local test/source files
+data/Byakumarira-iki.pdf
+
+# Mbaza local clone
+mbaza-tts-rest-api/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
