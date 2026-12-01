@@ -918,8 +918,71 @@ def order_blocks(blocks: list[dict], page_width: float, cfg: CleanConfig) -> lis
 # --------------------------------------------------------------------------
 # Headings
 # --------------------------------------------------------------------------
-def is_heading(paragraph: dict, text: str, body_height: float, cfg: CleanConfig) -> bool:
+def is_running_header(paragraph: dict, page_height: float) -> bool:
+    """Return True when a paragraph is positioned near the top of a page."""
+    lines = paragraph.get("lines") or []
+    if not lines or page_height <= 0:
+        return False
+    top_y = None
+    for line in lines:
+        for word in line.get("words") or []:
+            bbox = word.get("bbox")
+            if not bbox or len(bbox) < 4:
+                continue
+            y1 = bbox[1]
+            if top_y is None or y1 < top_y:
+                top_y = y1
+    if top_y is None:
+        return False
+    return top_y <= page_height * 0.10
+
+
+def is_heading(
+    paragraph: dict | str,
+    text: str | None = None,
+    body_height: float | None = None,
+    cfg: CleanConfig | None = None,
+) -> bool:
     """Simple geometry-only check (kept for compatibility)."""
+    # Backward-compatible text-only API used by the original tests.
+    if isinstance(paragraph, str) and text is None:
+        value = paragraph.strip()
+        if not value:
+            return False
+        if _is_page_number(value):
+            return False
+        if value.endswith((".", "!", "?")):
+            return False
+        words = value.split()
+        # Short title-like text.
+        if len(words) <= 5:
+            if value.isupper():
+                return True
+            if all(word[:1].isupper() for word in words if word):
+                return True
+            if words[0].lower() in {
+                "chapter",
+                "part",
+                "section",
+                "book",
+                "prologue",
+                "epilogue",
+                "appendix",
+                "umutwe",
+                "igice",
+                "chapitre",
+                "partie",
+                "capitulo",
+                "cap\u00edtulo",
+                "parte",
+                "kapitel",
+            }:
+                return True
+        return False
+
+    if not isinstance(paragraph, dict) or text is None or body_height is None or cfg is None:
+        return False
+
     heights = _word_heights(paragraph)
     if not text or not heights or not body_height or _is_page_number(text):
         return False
@@ -1452,9 +1515,197 @@ def to_text(elements: list[Element]) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+class ArabicTextFlowable(Flowable):
+    def __init__(
+        self,
+        text: str,
+        font_name: str,
+        font_size: float,
+        leading: float | None = None,
+    ):
+        super().__init__()
+
+        self.font_name = font_name
+        self.font_size = font_size
+        self.leading = leading or (font_size * 1.5)
+        self.raw_text = text
+        self.lines: list[str] = []
+        self.height = self.leading
+
+    def _shape(self, text: str) -> str:
+        return get_display(arabic_reshaper.reshape(text))
+
+    def _line_width(self, text: str) -> float:
+        return pdfmetrics.stringWidth(
+            self._shape(text),
+            self.font_name,
+            self.font_size,
+        )
+
+    def _wrap_word(self, word: str, max_width: float) -> list[str]:
+        chunks = []
+        current = ""
+        for char in word:
+            candidate = current + char
+            if current and self._line_width(candidate) > max_width:
+                chunks.append(current)
+                current = char
+            else:
+                current = candidate
+        if current:
+            chunks.append(current)
+        return chunks
+
+    def _wrap_line(self, text: str, max_width: float) -> list[str]:
+        words = text.split()
+        if not words:
+            return [""]
+
+        wrapped = []
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}" if current else word
+            if self._line_width(candidate) <= max_width:
+                current = candidate
+                continue
+
+            if current:
+                wrapped.append(current)
+                current = ""
+
+            if self._line_width(word) <= max_width:
+                current = word
+            else:
+                pieces = self._wrap_word(word, max_width)
+                wrapped.extend(pieces[:-1])
+                current = pieces[-1]
+
+        if current or not wrapped:
+            wrapped.append(current)
+        return wrapped
+
+    def wrap(self, availWidth, availHeight):
+        self.width = availWidth
+        raw_lines = self.raw_text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        self.lines = [
+            wrapped_line
+            for raw_line in raw_lines
+            for wrapped_line in self._wrap_line(raw_line, availWidth)
+        ]
+        if not self.lines:
+            self.lines = [""]
+        self.height = len(self.lines) * self.leading
+        return availWidth, self.height
+
+    def split(self, availWidth, availHeight):
+        if not self.lines or self.leading <= 0:
+            return []
+
+        line_count = int(availHeight // self.leading)
+        if line_count <= 0 or line_count >= len(self.lines):
+            return []
+
+        return [
+            ArabicTextFlowable(
+                "\n".join(self.lines[:line_count]),
+                self.font_name,
+                self.font_size,
+                self.leading,
+            ),
+            ArabicTextFlowable(
+                "\n".join(self.lines[line_count:]),
+                self.font_name,
+                self.font_size,
+                self.leading,
+            ),
+        ]
+
+    def draw(self):
+        canvas = self.canv
+        canvas.setFont(self.font_name, self.font_size)
+
+        y = self.height - self.font_size
+        for line in self.lines:
+            canvas.drawRightString(
+                self.width,
+                y,
+                self._shape(line),
+            )
+            y -= self.leading
+
+
 # --------------------------------------------------------------------------
 # PDF rendering
 # --------------------------------------------------------------------------
+def _anchor_figures(elements: list[Element]) -> list[Element]:
+    text_indices_by_page: dict[int, list[tuple[int, Element, list]]] = defaultdict(list)
+    for index, element in enumerate(elements):
+        if element.kind == "figure" or not element.geom or not element.text.strip():
+            continue
+        bbox = element.geom.get("bbox")
+        if not _valid_box(bbox):
+            continue
+        page = element.geom.get("page", element.source_page)
+        text_indices_by_page[page].append((index, element, bbox))
+
+    before: dict[int, list[Element]] = defaultdict(list)
+    after: dict[int, list[Element]] = defaultdict(list)
+    unanchored: dict[int, Element] = {}
+
+    for index, figure in enumerate(elements):
+        if figure.kind != "figure" or not figure.geom:
+            if figure.kind == "figure":
+                unanchored[index] = figure
+            continue
+
+        figure_box = figure.geom.get("bbox")
+        if not _valid_box(figure_box):
+            unanchored[index] = figure
+            continue
+
+        page = figure.geom.get("page", figure.source_page)
+        page_text = text_indices_by_page.get(page, [])
+        if not page_text:
+            unanchored[index] = figure
+            continue
+
+        preceding = [
+            item for item in page_text if item[2][1] <= figure_box[1]
+        ]
+        if preceding:
+            anchor_index, _, _ = min(
+                preceding,
+                key=lambda item: (
+                    max(0, figure_box[1] - item[2][3]),
+                    -item[0],
+                ),
+            )
+            after[anchor_index].append(figure)
+            continue
+
+        following = [
+            item for item in page_text if item[2][1] > figure_box[1]
+        ]
+        if following:
+            anchor_index, _, _ = min(
+                following,
+                key=lambda item: (item[2][1] - figure_box[1], item[0]),
+            )
+            before[anchor_index].append(figure)
+        else:
+            unanchored[index] = figure
+
+    ordered = []
+    for index, element in enumerate(elements):
+        ordered.extend(before.get(index, []))
+        if index in unanchored:
+            ordered.append(unanchored[index])
+        elif element.kind != "figure":
+            ordered.append(element)
+        ordered.extend(after.get(index, []))
+    return ordered
+
+
 class _FigurePlaceholder(Flowable):
     def __init__(self, width: float, height: float):
         super().__init__()
@@ -1541,7 +1792,7 @@ def render_pdf(
     )
 
     story = []
-    for el in elements:
+    for el in _anchor_figures(elements):
         if el.kind == "heading":
             text = _arabic_shape(el.text) if cfg.reading_direction == "rtl" else el.text
             story.append(Paragraph(escape(text), heading_style))

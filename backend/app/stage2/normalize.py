@@ -129,6 +129,45 @@ def strip_control_chars(text: str) -> str:
     )
 
 
+def repair_linebreak_hyphenation(text: str) -> str:
+    """Repair words split by PDF line wrapping.
+
+    Example:
+        "Basa- ngamo" -> "Basangamo"
+        "umusa- ruro" -> "umusaruro"
+        "kuha- gera" -> "kuhagera"
+    The repair is limited to a hyphen followed by whitespace and a
+    lowercase letter, which avoids changing normal hyphenated words.
+    """
+    return re.sub(
+        r"(?<=[A-Za-zÀ-ÿ])-[ \t\r\n]+(?=[a-zà-ÿ])",
+        "",
+        text,
+    )
+
+
+def remove_document_page_markers(text: str) -> str:
+    """Remove document/page markers produced by PDF extraction.
+
+    Examples:
+        "Document 53 hashushanyijeho..." -> "hashushanyijeho..."
+        "Document 118 Barangije..." -> "Barangije..."
+    """
+    return re.sub(
+        r"^\s*Document\s+\d+\s*[-:]*\s*",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+
+def remove_leading_format_markers(text: str) -> str:
+    """Remove non-spoken formatting markers at the beginning of lines."""
+    text = re.sub(r"(?m)^[ \t]*\*[ \t]+", "", text)
+    text = re.sub(r"(?m)^[ \t]*[\"“][ \t]+", "", text)
+    return text
+
+
 def normalize_for_tts(text: str, language: str = "en") -> str:
     """Normalize text specifically for TTS synthesis.
 
@@ -137,6 +176,9 @@ def normalize_for_tts(text: str, language: str = "en") -> str:
     """
     # Basic Unicode and whitespace normalization
     text = normalize_unicode(text, NFKC)
+    text = repair_linebreak_hyphenation(text)
+    text = remove_document_page_markers(text)
+    text = remove_leading_format_markers(text)
     text = strip_control_chars(text)
     text = normalize_spaces(text)
     text = normalize_linebreaks(text)
@@ -161,53 +203,54 @@ def normalize_for_tts(text: str, language: str = "en") -> str:
 def expand_english_abbreviations(text: str) -> str:
     """Expand common English abbreviations for TTS."""
     abbreviations = {
-        r"\bMr\.\b": "Mister",
-        r"\bMrs\.\b": "Missus",
-        r"\bMs\.\b": "Miss",
-        r"\bDr\.\b": "Doctor",
-        r"\bProf\.\b": "Professor",
-        r"\bSr\.\b": "Senior",
-        r"\bJr\.\b": "Junior",
-        r"\bSt\.\b": "Saint",
-        r"\bvs\.\b": "versus",
-        r"\betc\.\b": "etcetera",
-        r"\be\.g\.\b": "for example",
-        r"\bi\.e\.\b": "that is",
-        r"\bcf\.\b": "compare",
-        r"\bvs\.\b": "versus",
-        r"\bapprox\.\b": "approximately",
-        r"\bJan\.\b": "January",
-        r"\bFeb\.\b": "February",
-        r"\bMar\.\b": "March",
-        r"\bApr\.\b": "April",
-        r"\bJun\.\b": "June",
-        r"\bJul\.\b": "July",
-        r"\bAug\.\b": "August",
-        r"\bSep\.\b": "September",
-        r"\bSept\.\b": "September",
-        r"\bOct\.\b": "October",
-        r"\bNov\.\b": "November",
-        r"\bDec\.\b": "December",
-        r"\bMon\.\b": "Monday",
-        r"\bTue\.\b": "Tuesday",
-        r"\bWed\.\b": "Wednesday",
-        r"\bThu\.\b": "Thursday",
-        r"\bFri\.\b": "Friday",
-        r"\bSat\.\b": "Saturday",
-        r"\bSun\.\b": "Sunday",
+        r"\bMr\.(?=\s|$)": "Mister",
+        r"\bMrs\.(?=\s|$)": "Missus",
+        r"\bMs\.(?=\s|$)": "Miss",
+        r"\bDr\.(?=\s|$)": "Doctor",
+        r"\bProf\.(?=\s|$)": "Professor",
+        r"\bSr\.(?=\s|$)": "Senior",
+        r"\bJr\.(?=\s|$)": "Junior",
+        r"\bSt\.(?=\s|$)": "Saint",
+        r"\bvs\.(?=\s|$)": "versus",
+        r"\betc\.(?=\s|$)": "etcetera",
+        r"\be\.g\.(?=\s|$)": "for example",
+        r"\bi\.e\.(?=\s|$)": "that is",
+        r"\bcf\.(?=\s|$)": "compare",
+        r"\bapprox\.(?=\s|$)": "approximately",
+        r"\bJan\.(?=\s|$)": "January",
+        r"\bFeb\.(?=\s|$)": "February",
+        r"\bMar\.(?=\s|$)": "March",
+        r"\bApr\.(?=\s|$)": "April",
+        r"\bJun\.(?=\s|$)": "June",
+        r"\bJul\.(?=\s|$)": "July",
+        r"\bAug\.(?=\s|$)": "August",
+        r"\bSep\.(?=\s|$)": "September",
+        r"\bSept\.(?=\s|$)": "September",
+        r"\bOct\.(?=\s|$)": "October",
+        r"\bNov\.(?=\s|$)": "November",
+        r"\bDec\.(?=\s|$)": "December",
+        r"\bMon\.(?=\s|$)": "Monday",
+        r"\bTue\.(?=\s|$)": "Tuesday",
+        r"\bWed\.(?=\s|$)": "Wednesday",
+        r"\bThu\.(?=\s|$)": "Thursday",
+        r"\bFri\.(?=\s|$)": "Friday",
+        r"\bSat\.(?=\s|$)": "Saturday",
+        r"\bSun\.(?=\s|$)": "Sunday",
         r"\bam\b": "A M",
         r"\bpm\b": "P M",
+        r"\ba\.m\.(?=\s|$)": "A M",
+        r"\bp\.m\.(?=\s|$)": "P M",
         r"\bAM\b": "A M",
         r"\bPM\b": "P M",
-        r"\bU\.S\.\b": "U S",
-        r"\bU\.K\.\b": "U K",
-        r"\bU\.N\.\b": "U N",
-        r"\bPh\.D\.\b": "Ph D",
-        r"\bM\.D\.\b": "M D",
-        r"\bB\.A\.\b": "B A",
-        r"\bM\.A\.\b": "M A",
-        r"\bB\.S\.\b": "B S",
-        r"\bM\.S\.\b": "M S",
+        r"\bU\.S\.(?=\s|$)": "U S",
+        r"\bU\.K\.(?=\s|$)": "U K",
+        r"\bU\.N\.(?=\s|$)": "U N",
+        r"\bPh\.D\.(?=\s|$)": "Ph D",
+        r"\bM\.D\.(?=\s|$)": "M D",
+        r"\bB\.A\.(?=\s|$)": "B A",
+        r"\bM\.A\.(?=\s|$)": "M A",
+        r"\bB\.S\.(?=\s|$)": "B S",
+        r"\bM\.S\.(?=\s|$)": "M S",
     }
 
     for pattern, replacement in abbreviations.items():
@@ -274,10 +317,20 @@ def normalize_for_translation(text: str, source_lang: str = "en") -> str:
 
 def clean_ocr_artifacts(text: str) -> str:
     """Clean common OCR artifacts from extracted text."""
+    # A bar before lowercase letters is usually a lowercase i ("|s" -> "is").
+    text = re.sub(r"(?<!\w)\|(?=[a-z])", "i", text)
     # Remove isolated single characters that are likely OCR noise
     text = re.sub(r"\b[A-Za-z]\b(?!\w)", "", text)
-    # Fix common OCR mistakes
-    text = text.replace("|", "I").replace("1", "I").replace("0", "O")
+    # Fix common OCR character substitutions.
+    # Digits inside words are interpreted as letter substitutions.
+    text = re.sub(r"(?<=\w)1(?=\w)", "i", text)
+    text = re.sub(r"(?<=\w)3(?=\w)", "e", text)
+    text = re.sub(r"(?<=\w)0(?=\w)", "o", text)
+    # A leading 1 before a single letter is usually a lowercase i ("1s" -> "is").
+    text = re.sub(r"(?<!\w)1(?=[a-z]\b)", "i", text)
+    # Standalone OCR symbols.
+    text = re.sub(r"(?<!\w)\|(?!\w)", "I", text)
+    text = re.sub(r"\b0\b", "O", text)
     # Remove excessive punctuation repetition
     text = re.sub(r"([.!?])\1{2,}", r"\1\1", text)
     # Clean up spacing around punctuation

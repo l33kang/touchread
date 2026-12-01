@@ -469,9 +469,16 @@ def estimate_translation_quality(
     src_set = set(source.lower().split())
     tgt_set = set(translation.lower().split())
     overlap = len(src_set & tgt_set) / max(len(src_set), 1)
+    # Exact source/translation match across different languages is
+    # strong evidence that the text was not translated.
+    if (
+        source_lang.lower() != target_lang.lower()
+        and source.strip().casefold() == translation.strip().casefold()
+    ):
+        overlap_score = 0.0
     # High overlap might indicate untranslated text (for related languages)
     # But for distant languages, low overlap is expected
-    if target_lang in ("kin", "rw") and source_lang == "en":
+    elif target_lang in ("kin", "rw") and source_lang == "en":
         # English-Kinyarwanda: expect low overlap
         overlap_score = 1.0 - min(overlap * 2, 1.0)
     else:

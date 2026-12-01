@@ -9,6 +9,8 @@ from app.stage2.normalize import (
     normalize_linebreaks,
     strip_control_chars,
     normalize_for_tts,
+    remove_document_page_markers,
+    remove_leading_format_markers,
     normalize_for_translation,
     clean_ocr_artifacts,
     normalize_text,
@@ -77,6 +79,57 @@ def test_normalize_for_tts_english():
     assert "Doctor" in result
     assert "U S" in result
     assert "P M" in result
+
+
+def test_repair_linebreak_hyphenation():
+    text = "Basa- ngamo umusa- ruro kuha-\ngera."
+    result = normalize_for_tts(text, language="kin")
+    assert "Basangamo" in result
+    assert "umusaruro" in result
+    assert "kuhagera" in result
+    assert "Basa- ngamo" not in result
+    assert "kuha-\ngera" not in result
+
+
+def test_normalize_for_tts_removes_document_page_markers():
+    first = normalize_for_tts(
+        "Document 53 hashushanyijeho...",
+        language="kin",
+    )
+    second = normalize_for_tts(
+        "Document 118 Barangije...",
+        language="kin",
+    )
+
+    assert first == "hashushanyijeho..."
+    assert second == "Barangije..."
+
+
+def test_remove_document_page_markers():
+    assert (
+        remove_document_page_markers(
+            "Document 53 hashushanyijeho utubara."
+        )
+        == "hashushanyijeho utubara."
+    )
+    assert (
+        remove_document_page_markers(
+            "Document 118 Barangije kunywa ikawa."
+        )
+        == "Barangije kunywa ikawa."
+    )
+
+
+def test_remove_leading_format_markers():
+    text = (
+        "* Kwa Zikuriza ni nkaho baraye bicaye.\n"
+        "\" Umbabarire, sinakubajije."
+    )
+    result = remove_leading_format_markers(text)
+    assert result == (
+        "Kwa Zikuriza ni nkaho baraye bicaye.\n"
+        "Umbabarire, sinakubajije."
+    )
 
 
 def test_normalize_for_tts_arabic():

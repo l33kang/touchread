@@ -195,34 +195,47 @@ class TTSEngine:
 
         import torch
 
-        # MMS checkpoints use the legacy torch weight_norm representation.
-        if hasattr(torch.nn.utils.parametrizations, "weight_norm"):
-            delattr(torch.nn.utils.parametrizations, "weight_norm")
-
-        from transformers import AutoProcessor, VitsModel
-
-        model_name = self.config.model_name
-        if not model_name or model_name == TTSConfig().model_name:
-            if self.config.language in ("kin",):
-                model_name = "facebook/mms-tts-kin"
-            elif self.config.language in ("eng", "en"):
-                model_name = "facebook/mms-tts-eng"
-            else:
-                raise ValueError(
-                    f"Specify an MMS model_name for language {self.config.language!r}."
-                )
-
-        self._device = self._get_device()
-        self._mms_processor = AutoProcessor.from_pretrained(model_name)
-        self._model = VitsModel.from_pretrained(model_name).to(self._device)
-        self.config.model_name = model_name
-        self.config.sample_rate = self._model.config.sampling_rate
-        logger.info(
-            "MMS TTS loaded: model=%s device=%s sample_rate=%s",
-            model_name,
-            self._device,
-            self.config.sample_rate,
+        # MMS checkpoints may use the legacy torch.nn.utils.weight_norm
+        # representation. Temporarily hide the newer parametrizations API
+        # while Transformers loads the legacy checkpoint, then restore it.
+        original_weight_norm = getattr(
+            torch.nn.utils.parametrizations,
+            "weight_norm",
+            None,
         )
+        weight_norm_removed = False
+        try:
+            if original_weight_norm is not None:
+                delattr(torch.nn.utils.parametrizations, "weight_norm")
+                weight_norm_removed = True
+
+            from transformers import AutoProcessor, VitsModel
+
+            model_name = self.config.model_name
+            if not model_name or model_name == TTSConfig().model_name:
+                if self.config.language in ("kin",):
+                    model_name = "facebook/mms-tts-kin"
+                elif self.config.language in ("eng", "en"):
+                    model_name = "facebook/mms-tts-eng"
+                else:
+                    raise ValueError(
+                        f"Specify an MMS model_name for language {self.config.language!r}."
+                    )
+
+            self._device = self._get_device()
+            self._mms_processor = AutoProcessor.from_pretrained(model_name)
+            self._model = VitsModel.from_pretrained(model_name).to(self._device)
+            self.config.model_name = model_name
+            self.config.sample_rate = self._model.config.sampling_rate
+            logger.info(
+                "MMS TTS loaded: model=%s device=%s sample_rate=%s",
+                model_name,
+                self._device,
+                self.config.sample_rate,
+            )
+        finally:
+            if weight_norm_removed:
+                torch.nn.utils.parametrizations.weight_norm = original_weight_norm
 
     def _ensure_model(self) -> None:
         """Load model if not already loaded."""

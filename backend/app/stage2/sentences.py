@@ -107,20 +107,16 @@ def _pysbd_segment(text: str, language: str) -> list[str]:
 
 def _regex_segment(text: str, language: str) -> list[str]:
     """Fallback regex-based segmentation."""
-    # Basic sentence ending pattern
-    # Handles . ! ? followed by whitespace and capital letter
-    # Also handles ... and 。 for Asian languages
-    if language.lower() in ("zh", "ja", "ko"):
-        # Chinese, Japanese, Korean use different punctuation
-        pattern = r"([。！？…]+)"
-    elif language.lower() in ("ar", "ara"):
-        # Arabic uses ؟ and ؟
-        pattern = r"([.!?؟]+)"
+    lang = language.lower()
+    if lang in ("zh", "ja", "ko"):
+        # Asian sentence-ending punctuation:
+        # 。 (U+3002), ！ (U+FF01), ？ (U+FF1F), … (U+2026)
+        pattern = r"([.!?\u3002\uFF01\uFF1F\u2026]+)"
+    elif lang in ("ar", "ara"):
+        pattern = r"([.!?\u061F\u061B]+)"
     else:
-        # Latin script languages
         pattern = r"([.!?]+)"
 
-    # Split on sentence endings
     parts = re.split(pattern, text)
     sentences = []
     for i in range(0, len(parts) - 1, 2):
@@ -140,10 +136,43 @@ def _regex_segment(text: str, language: str) -> list[str]:
     return sentences
 
 
+def _merge_dotted_abbreviation_fragments(
+    sentences: list[str],
+    language: str,
+) -> list[str]:
+    """Repair abbreviations split into multiple tokenizer sentences."""
+    if language.lower() not in ("en", "eng"):
+        return sentences
+
+    result = []
+    i = 0
+    while i < len(sentences):
+        current = sentences[i]
+
+        # Example:
+        # "Dr. Smith went to the U." + "S." + "He saw Mr. Jones."
+        #
+        # Merge the "U." + "S." fragments first.
+        while (
+            i + 1 < len(sentences)
+            and re.search(r"\b[A-Za-z]\.$", current.strip())
+            and re.fullmatch(r"[A-Za-z]\.", sentences[i + 1].strip())
+        ):
+            current = current.rstrip() + sentences[i + 1].strip()
+            i += 1
+
+        result.append(current)
+        i += 1
+
+    return result
+
+
 def _fix_abbreviations(sentences: list[str], language: str) -> list[str]:
     """Merge sentences incorrectly split at abbreviations."""
     if not sentences:
         return sentences
+
+    sentences = _merge_dotted_abbreviation_fragments(sentences, language)
 
     abbreviations = ENGLISH_ABBREVIATIONS
     if language.lower() in ("kin", "kinyarwanda"):
@@ -191,8 +220,13 @@ def segment_sentences(
     # Clean text
     text = text.strip()
 
-    # Try methods in order
-    if method == "auto" or method == "nltk":
+    # Try NLTK for languages where its sentence tokenizer is reliable.
+    if method == "auto" and language.lower() not in ("ko", "zh", "ja"):
+        sentences = _nltk_segment(text, language)
+        if sentences:
+            return _fix_abbreviations(sentences, language)
+
+    if method == "nltk":
         sentences = _nltk_segment(text, language)
         if sentences:
             return _fix_abbreviations(sentences, language)
@@ -278,16 +312,18 @@ def split_long_sentence(
                     result.append(part)
             return result
 
-    # Fallback: split at midpoint
-    mid = len(sentence) // 2
-    # Find nearest space
-    split_point = sentence.rfind(" ", 0, mid)
-    if split_point == -1:
-        split_point = mid
-    return [
-        sentence[:split_point].strip(),
-        sentence[split_point:].strip(),
-    ]
+    # Fallback: split into chunks that are guaranteed to fit.
+    result = []
+    remaining = sentence.strip()
+    while len(remaining) > max_length:
+        split_point = remaining.rfind(" ", 0, max_length + 1)
+        if split_point <= 0:
+            split_point = max_length
+        result.append(remaining[:split_point].strip())
+        remaining = remaining[split_point:].strip()
+    if remaining:
+        result.append(remaining)
+    return result
 
 
 def merge_short_sentences(

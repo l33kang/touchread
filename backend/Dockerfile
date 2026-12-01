@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1
+ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata/
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Install Tesseract, PDF processing tools, and audio/system libraries
@@ -21,16 +22,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Download tessdata_best language models
-RUN curl -L \
-    -o /usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
-    https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata \
-    && curl -L \
-    -o /usr/share/tesseract-ocr/5/tessdata/kin.traineddata \
-    https://github.com/tesseract-ocr/tessdata_best/raw/main/kin.traineddata \
-    && curl -L \
-    -o /usr/share/tesseract-ocr/5/tessdata/ara.traineddata \
-    https://github.com/tesseract-ocr/tessdata_best/raw/main/ara.traineddata
+# Install Tesseract language data
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        tesseract-ocr-eng \
+        tesseract-ocr-ara \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -40,7 +37,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Stage 2 dependencies
 COPY requirements-stage2.txt .
-RUN pip install --no-cache-dir -r requirements-stage2.txt
+RUN pip install \
+    --no-cache-dir \
+    --default-timeout=120 \
+    --retries=10 \
+    -r requirements-stage2.txt
 
 # Download NLTK evaluation data
 RUN python -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('punkt_tab', quiet=True)"

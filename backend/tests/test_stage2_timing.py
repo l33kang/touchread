@@ -46,7 +46,7 @@ def test_estimate_timing_english():
     text = "Hello world. This is a test sentence."
     estimate = estimate_timing(text, "en")
     assert estimate.language == "en"
-    assert estimate.word_count == 8
+    assert estimate.word_count == 7
     assert estimate.estimated_seconds > 0
     assert estimate.estimated_ms == int(estimate.estimated_seconds * 1000)
 
