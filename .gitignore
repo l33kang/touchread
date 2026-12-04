@@ -31,3 +31,5 @@ mbaza-tts-rest-api/
 Thumbs.db
 .vscode/
 .idea/
+
+data/eval/results/

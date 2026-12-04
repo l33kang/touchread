@@ -1,0 +1,61 @@
+id,source,source_page,source_lang,source_text,target_lang,reference_text,reference_status,category
+1,Byakumarira-iki.pdf,54,kin,hashushanyijeho utubara tw'umutuku n'umukara.,eng,It was drawn with red and black lines.,draft,document
+2,Byakumarira-iki.pdf,54,kin,Basangamo umwana w'umukobwa wambaye igikoyi.,eng,They found a girl wearing a straw hat.,draft,document
+3,Byakumarira-iki.pdf,54,kin,"Ngo yitwa Joyce, ari mu kigero kimwe na Sandrine.",eng,"They said her name was Joyce, and that she was about the same age as Sandrine.",draft,document
+4,Byakumarira-iki.pdf,54,kin,"Amwereka urutara rushasheho ibirago n'ikiringiti mu Rwanda bita rufuku, aramubwira ngo niyurire, aruhuke.",eng,"She showed her a bed covered with mats and a blanket, which in Rwanda is called a rufuku, and told her to lie down and rest.",draft,document
+5,Byakumarira-iki.pdf,55,kin,Ni gewe.,eng,It is me.,draft,document
+6,Byakumarira-iki.pdf,55,kin,Sœur Beatha asubiza n'ijwi rititimira.,eng,Sister Beatha replied in a trembling voice.,draft,document
+7,Byakumarira-iki.pdf,55,kin,Ko mutuzindukiye?,eng,Why did you come so early?,draft,document
+8,Byakumarira-iki.pdf,55,kin,None se Keza yabonetse?,eng,"So, has Keza been found?",draft,document
+9,Byakumarira-iki.pdf,55,kin,Ibya Keza rwose nange byanyobeye!,eng,What happened to Keza has really confused me too.,draft,document
+10,Byakumarira-iki.pdf,119,kin,"Barangije kunywa ikawa, umusaruro ukaba waragabanutse.",eng,"They finished drinking coffee, while the harvest had decreased.",draft,document
+11,Byakumarira-iki.pdf,119,kin,"Nubwo Keza yari amaze igihe kinini ahari, ibintu byari bigihinduka.",eng,"Although Keza had been there for a long time, things were still changing.",draft,document
+12,Byakumarira-iki.pdf,163,kin,"Umbabarire, sinakubajije aho ushaka kwicara.",eng,"Forgive me, I did not ask you where you wanted to sit.",draft,document
+13,Byakumarira-iki.pdf,163,kin,"Tugume hano cyangwa tuge hanze ku ibaraza, hejuru kuri balcon, mu busitani cyangwa kuri pisine?",eng,"Shall we stay here or go outside to the veranda, upstairs on the balcony, in the garden, or to the swimming pool?",draft,document
+14,Byakumarira-iki.pdf,163,kin,Aho ushaka.,eng,Wherever you want.,draft,document
+15,Byakumarira-iki.pdf,163,kin,"Tugume mu nzu, hanze turajyayo nyuma yo kurya.",eng,Let us stay inside; we will go outside after eating.,draft,document
+16,Byakumarira-iki.pdf,163,kin,"Kubera ko uri umushyitsi w'imena, turashaka ko umara igihe neza.",eng,"Since you are an honored guest, we want you to have a good time.",draft,document
+17,Byakumarira-iki.pdf,197,kin,"Ubwo se uranyibuka, mase?",eng,"So, do you remember me, brother?",draft,document
+18,Byakumarira-iki.pdf,197,kin,"Nange narahabaye, ariko sinarangije.",eng,"I was there too, but I did not finish.",draft,document
+19,Byakumarira-iki.pdf,197,kin,Nitwa Keza Sandrine.,eng,My name is Keza Sandrine.,draft,document
+20,Byakumarira-iki.pdf,197,kin,"Igihe wari diregitirise, waje kunyirukana ndi mu wa kabiri MCB.",eng,"When you were the director, you came and expelled me when I was in the second year of MCB.",draft,document
+31,Byakumarira-iki.pdf,54,kin,Antoine azindukira kwa Gitifu wa Nyarutarama.,eng,Antoine went early to the office of the sector leader of Nyarutarama.,draft,document
+32,Byakumarira-iki.pdf,54,kin,"Mu minota nka mirongo itatu, Meya aba arahageze.",eng,"About thirty minutes later, the mayor arrived.",draft,document
+33,Byakumarira-iki.pdf,54,kin,Ako kanya biyemeza guhita bajya ku ishuri aho Keza yigaga.,eng,They immediately decided to go to the school where Keza studied.,draft,document
+34,Byakumarira-iki.pdf,55,kin,Sandrine asinzira nka ba bandi bicwa n'imbeho ikabije.,eng,Sandrine fell asleep like those who are overcome by severe cold.,draft,document
+35,Byakumarira-iki.pdf,55,kin,"Joyce yinjirana icyansi cy'amata, aramuhereza ngo anywe.",eng,Joyce came in with a jug of milk and offered it to her to drink.,draft,document
+36,Byakumarira-iki.pdf,119,kin,"Saa sita zigeze, abakozi bajya kuruhuka.",eng,"When noon came, the workers went to rest.",draft,document
+37,Byakumarira-iki.pdf,119,kin,Keza ahitamo gusubira kuri Clarion kugira ngo anaruhuke gato.,eng,Keza chose to return to the Clarion so that she could rest a little.,draft,document
+38,Byakumarira-iki.pdf,163,kin,"Nyuma y'iminota mirongo ine n'itanu, Keza aza gutumira Miguel ku meza.",eng,"After forty-five minutes, Keza came to invite Miguel to the table.",draft,document
+39,Byakumarira-iki.pdf,197,kin,Yego. Ntiwibuka munshija ko nibye amafaranga?,eng,Yes. Don't you remember accusing me of stealing money?,draft,document
+40,Byakumarira-iki.pdf,197,kin,Burya koko Imana ikora ibyayo.,eng,"Indeed, God works in his own way.",draft,document
+21,Omniglot Kinyarwanda phrases,,eng,Welcome,kin,Murakaza neza,verified_source,phrase
+22,Omniglot Kinyarwanda phrases,,eng,Hello,kin,Muraho,verified_source,phrase
+23,Omniglot Kinyarwanda phrases,,eng,How are you?,kin,Amakuru?,verified_source,phrase
+24,Omniglot Kinyarwanda phrases,,eng,What is your name?,kin,Witwa nde?,verified_source,phrase
+25,Omniglot Kinyarwanda phrases,,eng,My name is ...,kin,Nitwa ...,verified_source,phrase
+26,Omniglot Kinyarwanda phrases,,eng,Where are you from?,kin,Muturuka he?,verified_source,phrase
+27,Omniglot Kinyarwanda phrases,,eng,I understand,kin,Ndabyumva,verified_source,phrase
+28,Omniglot Kinyarwanda phrases,,eng,I don't understand,kin,Simbyumva,verified_source,phrase
+29,Omniglot Kinyarwanda phrases,,eng,Please speak more slowly,kin,Vuga buhoro buhoro,verified_source,phrase
+30,Omniglot Kinyarwanda phrases,,eng,Thank you,kin,Murakoze,verified_source,phrase
+41,Omniglot Kinyarwanda phrases,,eng,Good morning,kin,Mwaramutse,verified_source,phrase
+42,Omniglot Kinyarwanda phrases,,eng,Good afternoon,kin,Mwiriwe,verified_source,phrase
+43,Omniglot Kinyarwanda phrases,,eng,Good evening,kin,Mwiriwe neza,verified_source,phrase
+44,Omniglot Kinyarwanda phrases,,eng,Good night,kin,Muramuke,verified_source,phrase
+45,Omniglot Kinyarwanda phrases,,eng,Goodbye,kin,Murabeho,verified_source,phrase
+46,Omniglot Kinyarwanda phrases,,eng,Good luck,kin,Amahirwe masa,verified_source,phrase
+47,Omniglot Kinyarwanda phrases,,eng,Have a nice day,kin,Umunsi mwiza,verified_source,phrase
+48,Omniglot Kinyarwanda phrases,,eng,Bon appetit,kin,Muryoherwe,verified_source,phrase
+49,Omniglot Kinyarwanda phrases,,eng,Bon voyage,kin,Urugendo rwiza,verified_source,phrase
+50,Omniglot Kinyarwanda phrases,,eng,Please say that again,kin,Subiramo,verified_source,phrase
+51,Omniglot Kinyarwanda phrases,,eng,Do you speak English?,kin,Uvuga icyongereza?,verified_source,phrase
+52,Omniglot Kinyarwanda phrases,,eng,Do you speak Kinyarwanda?,kin,Uvuga Ikinyarwanda?,verified_source,phrase
+53,Omniglot Kinyarwanda phrases,,eng,Sorry,kin,Mbabarira / Ihangane,verified_source,phrase
+54,Omniglot Kinyarwanda phrases,,eng,Please,kin,Nyamuneka / Kunezeza,verified_source,phrase
+55,Omniglot Kinyarwanda phrases,,eng,Reply to thank you,kin,Ntacyo,verified_source,phrase
+56,Omniglot Kinyarwanda phrases,,eng,Where's the toilet?,kin,Aho kwituma ni he?,verified_source,phrase
+57,Omniglot Kinyarwanda phrases,,eng,I miss you,kin,Ndagukumbuye,verified_source,phrase
+58,Omniglot Kinyarwanda phrases,,eng,I love you,kin,Ndagukunda,verified_source,phrase
+59,Omniglot Kinyarwanda phrases,,eng,Get well soon,kin,Urware ubukira,verified_source,phrase
+60,Omniglot Kinyarwanda phrases,,eng,Birthday greetings,kin,Isabukuru rwiza / Ugire umunsi mwiza wivuko ryawe,verified_source,phrase

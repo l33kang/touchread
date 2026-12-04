@@ -99,25 +99,18 @@ def compute_comet(
 
 
 def run_translation(
+    translator,
     source_text: str,
     source_lang: str,
     target_lang: str,
-    model: str = "facebook/nllb-200-distilled-600M",
 ) -> tuple[str, int]:
-    """Run translation using the backend pipeline."""
-    import time
-    from app.stage2.translate import translate_text
-
-    start = time.time()
-    result = translate_text(
+    """Run translation using a persistent Translator instance."""
+    result = translator.translate(
         source_text,
         source_lang=source_lang,
         target_lang=target_lang,
-        model_name=model,
     )
-    latency = int((time.time() - start) * 1000)
-    return result.translated_text, latency
-
+    return result.translated_text, result.latency_ms
 
 def evaluate_translations(
     input_csv: Path,
@@ -140,6 +133,11 @@ def evaluate_translations(
         return []
 
     log.info(f"Evaluating {len(test_cases)} translations")
+    from app.stage2.translate import Translator, TranslationConfig
+    translator = Translator(
+        config=TranslationConfig(model_name=model)
+    )
+    log.info("Translation engine initialized. Model will load on first translation.")
 
     # Run translations
     sources = []
@@ -148,7 +146,7 @@ def evaluate_translations(
     results = []
 
     for case in test_cases:
-        sentence_id = case["sentence_id"]
+        sentence_id = case.get("sentence_id", case.get("id"))
         source_text = case["source_text"]
         reference_text = case.get("reference_text", "")
         source_lang = case["source_lang"]
@@ -158,7 +156,7 @@ def evaluate_translations(
 
         try:
             hypothesis, latency = run_translation(
-                source_text, source_lang, target_lang, model
+                translator, source_text, source_lang, target_lang
             )
         except Exception as e:
             log.error(f"Translation failed for {sentence_id}: {e}")

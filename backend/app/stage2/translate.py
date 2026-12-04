@@ -265,7 +265,6 @@ class Translator:
                 forced_bos_token_id=forced_bos_token_id,
                 max_length=self.config.max_length,
                 num_beams=self.config.beam_size,
-                temperature=self.config.temperature,
             )
             latency = int((time.time() - start) * 1000)
             translated = self._tokenizer.batch_decode(outputs, skip_special_tokens=True)[0]
@@ -356,7 +355,6 @@ class Translator:
                 forced_bos_token_id=forced_bos_token_id,
                 max_length=self.config.max_length,
                 num_beams=self.config.beam_size,
-                temperature=self.config.temperature,
             )
             latency = int((time.time() - start) * 1000)
             translations = self._tokenizer.batch_decode(outputs, skip_special_tokens=True)
