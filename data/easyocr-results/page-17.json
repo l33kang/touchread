@@ -1,0 +1,1615 @@
+{
+  "engine": "EasyOCR",
+  "language_model": "en",
+  "page": "page-17",
+  "processing_time_seconds": 18.237,
+  "detected_regions": 73,
+  "results": [
+    {
+      "text": "IGICE CYA 1",
+      "confidence": 0.8701082566839875,
+      "bounding_box": [
+        [
+          329,
+          67
+        ],
+        [
+          543,
+          67
+        ],
+        [
+          543,
+          109
+        ],
+        [
+          329,
+          109
+        ]
+      ]
+    },
+    {
+      "text": "IRIMBUKA RYA YERUSALEMU",
+      "confidence": 0.6208436727451271,
+      "bounding_box": [
+        [
+          225,
+          135
+        ],
+        [
+          657,
+          135
+        ],
+        [
+          657,
+          171
+        ],
+        [
+          225,
+          171
+        ]
+      ]
+    },
+    {
+      "text": "munsi nawe, iyo umenya ibyaguhesha amahoro! Ariko noneho bihishwe",
+      "confidence": 0.7952932951546134,
+      "bounding_box": [
+        [
+          173,
+          214
+        ],
+        [
+          812,
+          214
+        ],
+        [
+          812,
+          247
+        ],
+        [
+          173,
+          247
+        ]
+      ]
+    },
+    {
+      "text": "((Ux",
+      "confidence": 0.7044533491134644,
+      "bounding_box": [
+        [
+          74,
+          222
+        ],
+        [
+          178,
+          222
+        ],
+        [
+          178,
+          274
+        ],
+        [
+          74,
+          274
+        ]
+      ]
+    },
+    {
+      "text": "amaso yawe. Kuko iminsi izaza, ubwo abanzi bawe bazakubakaho uruzitiro",
+      "confidence": 0.733240619034852,
+      "bounding_box": [
+        [
+          145,
+          235
+        ],
+        [
+          809,
+          235
+        ],
+        [
+          809,
+          275
+        ],
+        [
+          145,
+          275
+        ]
+      ]
+    },
+    {
+      "text": "Bazakugota, bazakurinda cyane impande zose, kandi bazagutsembana n'abana bawe",
+      "confidence": 0.8114045789854657,
+      "bounding_box": [
+        [
+          75,
+          263
+        ],
+        [
+          813,
+          263
+        ],
+        [
+          813,
+          303
+        ],
+        [
+          75,
+          303
+        ]
+      ]
+    },
+    {
+      "text": "batuye muri wowe; Ntibazagusigira",
+      "confidence": 0.8588819520768958,
+      "bounding_box": [
+        [
+          73,
+          292
+        ],
+        [
+          401,
+          292
+        ],
+        [
+          401,
+          330
+        ],
+        [
+          73,
+          330
+        ]
+      ]
+    },
+    {
+      "text": "rigeretse ku rindi, kuko utamenye igihe",
+      "confidence": 0.8581178197805589,
+      "bounding_box": [
+        [
+          453,
+          287
+        ],
+        [
+          815,
+          287
+        ],
+        [
+          815,
+          323
+        ],
+        [
+          453,
+          323
+        ]
+      ]
+    },
+    {
+      "text": "wagenderewe.",
+      "confidence": 0.9131481291994008,
+      "bounding_box": [
+        [
+          73,
+          318
+        ],
+        [
+          207,
+          318
+        ],
+        [
+          207,
+          357
+        ],
+        [
+          73,
+          357
+        ]
+      ]
+    },
+    {
+      "text": "> Luka 19.42-44.",
+      "confidence": 0.44229436632031643,
+      "bounding_box": [
+        [
+          202,
+          320
+        ],
+        [
+          358,
+          320
+        ],
+        [
+          358,
+          346
+        ],
+        [
+          202,
+          346
+        ]
+      ]
+    },
+    {
+      "text": "Ubwo Yesu",
+      "confidence": 0.9937880261839898,
+      "bounding_box": [
+        [
+          98,
+          350
+        ],
+        [
+          204,
+          350
+        ],
+        [
+          204,
+          376
+        ],
+        [
+          98,
+          376
+        ]
+      ]
+    },
+    {
+      "text": "mu mpinga y Umusozi Wimyelayo yitegereje Yerusalemu:",
+      "confidence": 0.6707081746177609,
+      "bounding_box": [
+        [
+          245,
+          338
+        ],
+        [
+          773,
+          338
+        ],
+        [
+          773,
+          375
+        ],
+        [
+          245,
+          375
+        ]
+      ]
+    },
+    {
+      "text": "amaso ye yabonaga muri Uwo mujyi byari ibintu byiza kandi  bituje; Hari mu bihe",
+      "confidence": 0.7089893642085243,
+      "bounding_box": [
+        [
+          76,
+          361
+        ],
+        [
+          819,
+          361
+        ],
+        [
+          819,
+          405
+        ],
+        [
+          76,
+          405
+        ]
+      ]
+    },
+    {
+      "text": "Pasika, bityo Abisiraheli",
+      "confidence": 0.9952235013519997,
+      "bounding_box": [
+        [
+          115,
+          396
+        ],
+        [
+          346,
+          396
+        ],
+        [
+          346,
+          428
+        ],
+        [
+          115,
+          428
+        ]
+      ]
+    },
+    {
+      "text": "bari baraturutse impande zose baje kwizihiza uwo",
+      "confidence": 0.6335264367384205,
+      "bounding_box": [
+        [
+          351,
+          387
+        ],
+        [
+          821,
+          387
+        ],
+        [
+          821,
+          424
+        ],
+        [
+          351,
+          424
+        ]
+      ]
+    },
+    {
+      "text": "bynga",
+      "confidence": 0.5724012415047237,
+      "bounding_box": [
+        [
+          75,
+          404
+        ],
+        [
+          142,
+          404
+        ],
+        [
+          142,
+          458
+        ],
+        [
+          75,
+          458
+        ]
+      ]
+    },
+    {
+      "text": "mukuru W'ishyanga ryabo. Hagati Y'imirima nibiti by'imizabibu ndetse",
+      "confidence": 0.5713295708763932,
+      "bounding_box": [
+        [
+          139,
+          413
+        ],
+        [
+          823,
+          413
+        ],
+        [
+          823,
+          453
+        ],
+        [
+          139,
+          453
+        ]
+      ]
+    },
+    {
+      "text": "muducuri dutoshye twari tudendejeho amahema Y' abo bagenzi, hari udusozi",
+      "confidence": 0.7592831820031106,
+      "bounding_box": [
+        [
+          76,
+          437
+        ],
+        [
+          823,
+          437
+        ],
+        [
+          823,
+          482
+        ],
+        [
+          76,
+          482
+        ]
+      ]
+    },
+    {
+      "text": "[uinganiye, amazu meza arimbishijwe cyane ndetse ninkutahni cyaSevoni bagose",
+      "confidence": 0.38198836670180764,
+      "bounding_box": [
+        [
+          75,
+          464
+        ],
+        [
+          826,
+          464
+        ],
+        [
+          826,
+          515
+        ],
+        [
+          75,
+          515
+        ]
+      ]
+    },
+    {
+      "text": "Wo murwa mukuru wa Isiraheli. Mu kwishongora kwabo; abatuye i Siyoni basaga",
+      "confidence": 0.6955016265033271,
+      "bounding_box": [
+        [
+          79,
+          488
+        ],
+        [
+          825,
+          488
+        ],
+        [
+          825,
+          533
+        ],
+        [
+          79,
+          533
+        ]
+      ]
+    },
+    {
+      "text": "nabavuga bati:",
+      "confidence": 0.9998938056338021,
+      "bounding_box": [
+        [
+          79,
+          530
+        ],
+        [
+          222,
+          530
+        ],
+        [
+          222,
+          560
+        ],
+        [
+          79,
+          560
+        ]
+      ]
+    },
+    {
+      "text": "\"tumeze nk'umwamikazi kandi ntituzagira ikitubabaza'",
+      "confidence": 0.9101695247263406,
+      "bounding_box": [
+        [
+          227,
+          517
+        ],
+        [
+          741,
+          517
+        ],
+        [
+          741,
+          553
+        ],
+        [
+          227,
+          553
+        ]
+      ]
+    },
+    {
+      "text": "kubera",
+      "confidence": 0.9944586729505533,
+      "bounding_box": [
+        [
+          756,
+          516
+        ],
+        [
+          826,
+          516
+        ],
+        [
+          826,
+          540
+        ],
+        [
+          756,
+          540
+        ]
+      ]
+    },
+    {
+      "text": "igikundiro",
+      "confidence": 0.60810164495136,
+      "bounding_box": [
+        [
+          117,
+          554
+        ],
+        [
+          218,
+          554
+        ],
+        [
+          218,
+          586
+        ],
+        [
+          117,
+          586
+        ]
+      ]
+    },
+    {
+      "text": "bari bafite; bibaraga nkabari mu bwishingizi bw'ijuru; nkuko byari",
+      "confidence": 0.6148227944697493,
+      "bounding_box": [
+        [
+          225,
+          541
+        ],
+        [
+          829,
+          541
+        ],
+        [
+          829,
+          579
+        ],
+        [
+          225,
+          579
+        ]
+      ]
+    },
+    {
+      "text": "rero",
+      "confidence": 0.9992885589599609,
+      "bounding_box": [
+        [
+          81,
+          563
+        ],
+        [
+          121,
+          563
+        ],
+        [
+          121,
+          583
+        ],
+        [
+          81,
+          583
+        ]
+      ]
+    },
+    {
+      "text": "mu bihe bya kera igihe umutwe W' abaririmbyi bi bwami waririmbaga uti;",
+      "confidence": 0.694142802199902,
+      "bounding_box": [
+        [
+          149,
+          565
+        ],
+        [
+          829,
+          565
+        ],
+        [
+          829,
+          609
+        ],
+        [
+          149,
+          609
+        ]
+      ]
+    },
+    {
+      "text": "bimeze",
+      "confidence": 0.9999272422570676,
+      "bounding_box": [
+        [
+          80,
+          586
+        ],
+        [
+          150,
+          586
+        ],
+        [
+          150,
+          610
+        ],
+        [
+          80,
+          610
+        ]
+      ]
+    },
+    {
+      "text": "Umusozi",
+      "confidence": 0.9999596738331764,
+      "bounding_box": [
+        [
+          100,
+          608
+        ],
+        [
+          184,
+          608
+        ],
+        [
+          184,
+          634
+        ],
+        [
+          100,
+          634
+        ]
+      ]
+    },
+    {
+      "text": "wa",
+      "confidence": 0.9966822970680673,
+      "bounding_box": [
+        [
+          189,
+          615
+        ],
+        [
+          217,
+          615
+        ],
+        [
+          217,
+          631
+        ],
+        [
+          189,
+          631
+        ]
+      ]
+    },
+    {
+      "text": "Siyoni uri",
+      "confidence": 0.887115038401044,
+      "bounding_box": [
+        [
+          218,
+          606
+        ],
+        [
+          312,
+          606
+        ],
+        [
+          312,
+          634
+        ],
+        [
+          218,
+          634
+        ]
+      ]
+    },
+    {
+      "text": "kasikazi, uburebure bwawo ni wo byishimo byisi yose;",
+      "confidence": 0.9139858000762601,
+      "bounding_box": [
+        [
+          325,
+          593
+        ],
+        [
+          831,
+          593
+        ],
+        [
+          831,
+          629
+        ],
+        [
+          325,
+          629
+        ]
+      ]
+    },
+    {
+      "text": "ni Wo rurembo TwUmwami ukomeye > Zaburi 48.2, Inyubako nziza cyane zari",
+      "confidence": 0.5431841352912895,
+      "bounding_box": [
+        [
+          79,
+          619
+        ],
+        [
+          831,
+          619
+        ],
+        [
+          831,
+          663
+        ],
+        [
+          79,
+          663
+        ]
+      ]
+    },
+    {
+      "text": "Zigize ingoro Ylmana Zagaragaraga zose Imirasire Yizuba rirenga vamurikaghkle",
+      "confidence": 0.42443742316014565,
+      "bounding_box": [
+        [
+          80,
+          644
+        ],
+        [
+          834,
+          644
+        ],
+        [
+          834,
+          694
+        ],
+        [
+          80,
+          694
+        ]
+      ]
+    },
+    {
+      "text": "rwererane rW'inkuta Zuwo murwa zari zigizwe n'amabuye Ytubwoko bwa marubule",
+      "confidence": 0.3506482366245357,
+      "bounding_box": [
+        [
+          80,
+          671
+        ],
+        [
+          835,
+          671
+        ],
+        [
+          835,
+          716
+        ],
+        [
+          80,
+          716
+        ]
+      ]
+    },
+    {
+      "text": "maze",
+      "confidence": 0.8814944576976153,
+      "bounding_box": [
+        [
+          85,
+          719
+        ],
+        [
+          137,
+          719
+        ],
+        [
+          137,
+          739
+        ],
+        [
+          85,
+          739
+        ]
+      ]
+    },
+    {
+      "text": "ikabengeranira ku rugi numunara bya zahabu:",
+      "confidence": 0.8815473150806883,
+      "bounding_box": [
+        [
+          136,
+          701
+        ],
+        [
+          601,
+          701
+        ],
+        [
+          601,
+          744
+        ],
+        [
+          136,
+          744
+        ]
+      ]
+    },
+    {
+      "text": "Ubwo <bwiza butagira",
+      "confidence": 0.9767714347511632,
+      "bounding_box": [
+        [
+          606,
+          700
+        ],
+        [
+          836,
+          700
+        ],
+        [
+          836,
+          728
+        ],
+        [
+          606,
+          728
+        ]
+      ]
+    },
+    {
+      "text": "inenge ) ni bwo bwari ishema ry'ishyanga ry' Abayuda",
+      "confidence": 0.5466298125358464,
+      "bounding_box": [
+        [
+          82,
+          728
+        ],
+        [
+          597,
+          728
+        ],
+        [
+          597,
+          771
+        ],
+        [
+          82,
+          771
+        ]
+      ]
+    },
+    {
+      "text": "Ni nde Mwisiraheli wari",
+      "confidence": 0.623602831853933,
+      "bounding_box": [
+        [
+          602,
+          723
+        ],
+        [
+          837,
+          723
+        ],
+        [
+          837,
+          754
+        ],
+        [
+          602,
+          754
+        ]
+      ]
+    },
+    {
+      "text": "kubyitegereza ngo abure gusabwa nibyishimo kandi ngo ye kubitangarira'_",
+      "confidence": 0.7782850633514119,
+      "bounding_box": [
+        [
+          81,
+          749
+        ],
+        [
+          774,
+          749
+        ],
+        [
+          774,
+          799
+        ],
+        [
+          81,
+          799
+        ]
+      ]
+    },
+    {
+      "text": "Ariko",
+      "confidence": 0.9998735962694393,
+      "bounding_box": [
+        [
+          780,
+          752
+        ],
+        [
+          838,
+          752
+        ],
+        [
+          838,
+          776
+        ],
+        [
+          780,
+          776
+        ]
+      ]
+    },
+    {
+      "text": "Yesu we yatekerezaga ku bindi bintu birenze",
+      "confidence": 0.8059560410833951,
+      "bounding_box": [
+        [
+          85,
+          785
+        ],
+        [
+          509,
+          785
+        ],
+        [
+          509,
+          821
+        ],
+        [
+          85,
+          821
+        ]
+      ]
+    },
+    {
+      "text": "Ageze hafi abona umurwa",
+      "confidence": 0.9865054961059518,
+      "bounding_box": [
+        [
+          581,
+          780
+        ],
+        [
+          840,
+          780
+        ],
+        [
+          840,
+          813
+        ],
+        [
+          581,
+          813
+        ]
+      ]
+    },
+    {
+      "text": "arawuririra. > Luka 19.41.",
+      "confidence": 0.7087807499791325,
+      "bounding_box": [
+        [
+          83,
+          816
+        ],
+        [
+          316,
+          816
+        ],
+        [
+          316,
+          844
+        ],
+        [
+          83,
+          844
+        ]
+      ]
+    },
+    {
+      "text": "Igihe abantu bose bari bishimiye ko yinjiye mu murwa afite ubutware, bazunguza",
+      "confidence": 0.7141334951103688,
+      "bounding_box": [
+        [
+          105,
+          830
+        ],
+        [
+          843,
+          830
+        ],
+        [
+          843,
+          875
+        ],
+        [
+          105,
+          875
+        ]
+      ]
+    },
+    {
+      "text": "amashami Y'imikindo, igihe   indirimbo zo kuramya baririmbanwaga umunezero",
+      "confidence": 0.839424762797413,
+      "bounding_box": [
+        [
+          85,
+          859
+        ],
+        [
+          844,
+          859
+        ],
+        [
+          844,
+          901
+        ],
+        [
+          85,
+          901
+        ]
+      ]
+    },
+    {
+      "text": "zirangiraga mu misozi maze abantu ibihumbi byinshi bagatangaza ko ari umwami,",
+      "confidence": 0.767312847133144,
+      "bounding_box": [
+        [
+          84,
+          881
+        ],
+        [
+          844,
+          881
+        ],
+        [
+          844,
+          930
+        ],
+        [
+          84,
+          930
+        ]
+      ]
+    },
+    {
+      "text": "Umucunguzi wisi we yashenguwe n'agahinda kikubagahu kandi kadasanzwe",
+      "confidence": 0.8522157485006068,
+      "bounding_box": [
+        [
+          87,
+          913
+        ],
+        [
+          843,
+          913
+        ],
+        [
+          843,
+          955
+        ],
+        [
+          87,
+          955
+        ]
+      ]
+    },
+    {
+      "text": "Umwana W'Imana; Uwo Abisiraheli basezeranyijwe ; nyirububasha bwanesheje",
+      "confidence": 0.5458326578934914,
+      "bounding_box": [
+        [
+          86,
+          937
+        ],
+        [
+          849,
+          937
+        ],
+        [
+          849,
+          980
+        ],
+        [
+          86,
+          980
+        ]
+      ]
+    },
+    {
+      "text": "urupfu kandi bwazuye abapfuye we yarariraga, atarizwa n'agahinda gasanzwe,",
+      "confidence": 0.7813895792061116,
+      "bounding_box": [
+        [
+          87,
+          964
+        ],
+        [
+          851,
+          964
+        ],
+        [
+          851,
+          1007
+        ],
+        [
+          87,
+          1007
+        ]
+      ]
+    },
+    {
+      "text": "ahubwo afite intimba ikomeye, itabasha kwihanganirwa:",
+      "confidence": 0.7693478789559539,
+      "bounding_box": [
+        [
+          86,
+          995
+        ],
+        [
+          591,
+          995
+        ],
+        [
+          591,
+          1035
+        ],
+        [
+          86,
+          1035
+        ]
+      ]
+    },
+    {
+      "text": "Nubwo yari azi akaga kamutegereje ntabwo yiririraga ubwe_",
+      "confidence": 0.998890997698431,
+      "bounding_box": [
+        [
+          109,
+          1023
+        ],
+        [
+          733,
+          1023
+        ],
+        [
+          733,
+          1063
+        ],
+        [
+          109,
+          1063
+        ]
+      ]
+    },
+    {
+      "text": "Imbere ye",
+      "confidence": 0.9972517456196591,
+      "bounding_box": [
+        [
+          740,
+          1022
+        ],
+        [
+          852,
+          1022
+        ],
+        [
+          852,
+          1050
+        ],
+        [
+          740,
+          1050
+        ]
+      ]
+    },
+    {
+      "text": "yahabonaga Getsemani;, ahantu yari ategereje kubabarizwa bikomeye Yarebaga",
+      "confidence": 0.5616766079998554,
+      "bounding_box": [
+        [
+          85,
+          1042
+        ],
+        [
+          855,
+          1042
+        ],
+        [
+          855,
+          1093
+        ],
+        [
+          85,
+          1093
+        ]
+      ]
+    },
+    {
+      "text": "kandi irembo ry'intama",
+      "confidence": 0.9111239875327698,
+      "bounding_box": [
+        [
+          88,
+          1086
+        ],
+        [
+          306,
+          1086
+        ],
+        [
+          306,
+          1118
+        ],
+        [
+          88,
+          1118
+        ]
+      ]
+    },
+    {
+      "text": "rimaze imyaka myinshi rinyuzwamo ibitambo, kandi",
+      "confidence": 0.7689474021998922,
+      "bounding_box": [
+        [
+          355,
+          1072
+        ],
+        [
+          855,
+          1072
+        ],
+        [
+          855,
+          1113
+        ],
+        [
+          355,
+          1113
+        ]
+      ]
+    },
+    {
+      "text": "na we akaba ari ryo yari kuzanyuramo igihe",
+      "confidence": 0.826179125369012,
+      "bounding_box": [
+        [
+          89,
+          1109
+        ],
+        [
+          525,
+          1109
+        ],
+        [
+          525,
+          1145
+        ],
+        [
+          89,
+          1145
+        ]
+      ]
+    },
+    {
+      "text": "yagombaga kumera \"nk'umwana",
+      "confidence": 0.8454289762654104,
+      "bounding_box": [
+        [
+          521,
+          1104
+        ],
+        [
+          855,
+          1104
+        ],
+        [
+          855,
+          1142
+        ],
+        [
+          521,
+          1142
+        ]
+      ]
+    },
+    {
+      "text": "Wintama bajyana kubaga.",
+      "confidence": 0.8502328346146386,
+      "bounding_box": [
+        [
+          89,
+          1135
+        ],
+        [
+          324,
+          1135
+        ],
+        [
+          324,
+          1172
+        ],
+        [
+          89,
+          1172
+        ]
+      ]
+    },
+    {
+      "text": "Yesaya 53.7.",
+      "confidence": 0.9671711980215831,
+      "bounding_box": [
+        [
+          333,
+          1138
+        ],
+        [
+          452,
+          1138
+        ],
+        [
+          452,
+          1168
+        ],
+        [
+          333,
+          1168
+        ]
+      ]
+    },
+    {
+      "text": "Hafi aho hari Karuvali, ahabambirwaga abantu. Inzira Kristo",
+      "confidence": 0.6988694071464057,
+      "bounding_box": [
+        [
+          111,
+          1161
+        ],
+        [
+          667,
+          1161
+        ],
+        [
+          667,
+          1197
+        ],
+        [
+          111,
+          1197
+        ]
+      ]
+    },
+    {
+      "text": "hafi kunyuramo",
+      "confidence": 0.9112208284017934,
+      "bounding_box": [
+        [
+          706,
+          1159
+        ],
+        [
+          858,
+          1159
+        ],
+        [
+          858,
+          1189
+        ],
+        [
+          706,
+          1189
+        ]
+      ]
+    },
+    {
+      "text": "yagombaga kubudikwaho numwijima uteye ubwoba mu gihe",
+      "confidence": 0.6856585505225138,
+      "bounding_box": [
+        [
+          88,
+          1189
+        ],
+        [
+          693,
+          1189
+        ],
+        [
+          693,
+          1227
+        ],
+        [
+          88,
+          1227
+        ]
+      ]
+    },
+    {
+      "text": "kwitangaho",
+      "confidence": 0.6812678819804774,
+      "bounding_box": [
+        [
+          738,
+          1186
+        ],
+        [
+          858,
+          1186
+        ],
+        [
+          858,
+          1216
+        ],
+        [
+          738,
+          1216
+        ]
+      ]
+    },
+    {
+      "text": "igitambo cy'icyaha; Nyamara ntabwo gutekereza kuri ibyo bintu ari cyo cyamuteye",
+      "confidence": 0.8258792164647695,
+      "bounding_box": [
+        [
+          89,
+          1215
+        ],
+        [
+          863,
+          1215
+        ],
+        [
+          863,
+          1253
+        ],
+        [
+          89,
+          1253
+        ]
+      ]
+    },
+    {
+      "text": "ibuye",
+      "confidence": 0.9642716623012373,
+      "bounding_box": [
+        [
+          400,
+          290
+        ],
+        [
+          457,
+          299
+        ],
+        [
+          452,
+          324
+        ],
+        [
+          395,
+          315
+        ]
+      ]
+    },
+    {
+      "text": "Ibyo",
+      "confidence": 0.9987188577651978,
+      "bounding_box": [
+        [
+          770,
+          335
+        ],
+        [
+          819,
+          342
+        ],
+        [
+          815,
+          368
+        ],
+        [
+          766,
+          362
+        ]
+      ]
+    },
+    {
+      "text": "yari",
+      "confidence": 0.998705267906189,
+      "bounding_box": [
+        [
+          201,
+          351
+        ],
+        [
+          244,
+          346
+        ],
+        [
+          246,
+          371
+        ],
+        [
+          203,
+          376
+        ]
+      ]
+    },
+    {
+      "text": "ibyo.",
+      "confidence": 0.8129639213261856,
+      "bounding_box": [
+        [
+          509,
+          781
+        ],
+        [
+          563,
+          789
+        ],
+        [
+          559,
+          815
+        ],
+        [
+          505,
+          807
+        ]
+      ]
+    },
+    {
+      "text": "ryari",
+      "confidence": 0.9985325129501792,
+      "bounding_box": [
+        [
+          304,
+          1089
+        ],
+        [
+          355,
+          1084
+        ],
+        [
+          357,
+          1110
+        ],
+        [
+          305,
+          1115
+        ]
+      ]
+    },
+    {
+      "text": "yari",
+      "confidence": 0.9992036819458008,
+      "bounding_box": [
+        [
+          661,
+          1165
+        ],
+        [
+          705,
+          1160
+        ],
+        [
+          707,
+          1185
+        ],
+        [
+          663,
+          1190
+        ]
+      ]
+    },
+    {
+      "text": "yari",
+      "confidence": 0.998602569103241,
+      "bounding_box": [
+        [
+          690,
+          1191
+        ],
+        [
+          736,
+          1186
+        ],
+        [
+          739,
+          1213
+        ],
+        [
+          693,
+          1218
+        ]
+      ]
+    }
+  ]
+}

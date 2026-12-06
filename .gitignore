@@ -48,3 +48,16 @@ data/real-scans/comparison.jpg
 
 # Local reference and experiment files
 data/ocr-page-*-reference.txt
+
+# EasyOCR downloaded models
+experiments/easyocr-models/
+
+# Temporary OCR experiment images and outputs
+data/real-scans/retake/page-19-top.*
+data/real-scans/retake/page-19-bottom.*
+data/real-scans/retake/page-19-upscaled.*
+data/real-scans/retake/page-19-no-dict.txt
+data/real-scans/retake/quality-comparison.jpg
+
+# Large local dictionary
+a-bilingual-kinyarwanda-english-and-english-kinyarwanda-dictionary_compress.pdf
