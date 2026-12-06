@@ -33,3 +33,18 @@ Thumbs.db
 .idea/
 
 data/eval/results/
+
+# Generated OCR experiment outputs
+data/ocr-page-*.txt
+data/ocr-page-*.png
+data/page54.png
+
+# Generated real-scan OCR outputs
+data/real-scans/*-original.txt
+data/real-scans/*-psm*.txt
+data/real-scans/retake/*-original.txt
+data/real-scans/retake/*-psm*.txt
+data/real-scans/comparison.jpg
+
+# Local reference and experiment files
+data/ocr-page-*-reference.txt
