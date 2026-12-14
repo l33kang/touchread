@@ -1,9 +1,9 @@
-import { vi } from 'vitest';
+import { vi, beforeAll, afterAll } from 'vitest';
 
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation((query) => ({
+  value: vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -16,11 +16,11 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 // Mock ResizeObserver
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
-}));
+})) as unknown as typeof ResizeObserver;
 
 // Mock scrollIntoView
 Element.prototype.scrollIntoView = vi.fn();
@@ -38,7 +38,7 @@ Element.prototype.getBoundingClientRect = vi.fn(() => ({
   toJSON: vi.fn(),
 }));
 
-// Suppress console.error in tests
+// Suppress selected console errors in tests
 const originalError = console.error;
 beforeAll(() => {
   console.error = (...args) => {
@@ -48,6 +48,7 @@ beforeAll(() => {
     ) {
       return;
     }
+
     originalError.call(console, ...args);
   };
 });

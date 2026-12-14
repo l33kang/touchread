@@ -39,8 +39,8 @@ def process_document(
     output_json = results_dir / f"{document_id}.json"
     text_file = results_dir / f"{document_id}.txt"
 
-    # SEARCHABLE PDF: OCRmyPDF handles OCR and PDF creation.
-    # Do not run extract_blocks() or correction analysis here.
+    # SEARCHABLE PDF: OCRmyPDF creates the searchable PDF.
+    # Continue below to generate structured OCR JSON for Stage 2.
     if output_format == "searchable_pdf":
         if source_path.suffix.lower() != ".pdf":
             raise ValueError("Searchable PDF requires a PDF input.")
@@ -57,13 +57,6 @@ def process_document(
             ],
             check=True,
         )
-
-        return {
-            "document_id": document_id,
-            "status": "completed",
-            "output_format": output_format,
-            "searchable_pdf": str(searchable_pdf),
-        }
 
     # SIMPLE PDF and TEXT: perform one structured OCR pass.
     pages = []
@@ -155,6 +148,11 @@ def process_document(
         "document_id": document_id,
         "status": "completed",
         "output_format": output_format,
+        "searchable_pdf": (
+            str(searchable_pdf)
+            if output_format == "searchable_pdf"
+            else None
+        ),
         "clean_pdf": str(clean_pdf) if output_format == "simple_pdf" else None,
         "text_file": str(text_file) if output_format == "text" else None,
         "result_path": str(output_json),

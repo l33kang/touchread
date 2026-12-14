@@ -12,3 +12,9 @@ ocr_queue = Queue(
     connection=redis_connection,
     default_timeout=600,
 )
+
+ml_queue = Queue(
+    "ml",
+    connection=redis_connection,
+    default_timeout=1800,
+)

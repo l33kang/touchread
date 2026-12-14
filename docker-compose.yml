@@ -30,12 +30,14 @@ services:
 
   ml-worker:
     build: ./backend
-    command: rq worker ml --url redis://redis:6379
-    volumes: ["data:/data", "model-cache:/root/.cache"]
+    command: rq worker --worker-class rq.SimpleWorker ml --url redis://redis:6379
+    volumes:
+      - data:/data
+      - model-cache:/home/appuser/.cache
     environment:
       - DATA_DIR=/data
-      - TRANSFORMERS_CACHE=/root/.cache/huggingface
-      - HF_HOME=/root/.cache/huggingface
+      - HF_HOME=/home/appuser/.cache/huggingface
+      - TRANSFORMERS_CACHE=/home/appuser/.cache/huggingface
     depends_on: [redis]
     deploy:
       resources:

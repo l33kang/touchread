@@ -142,6 +142,7 @@ def get_job_status(job_id: str):
         "status": job.get_status().value,
         "result": job.result if job.is_finished else None,
         "error": job.exc_info if job.is_failed else None,
+        "progress": job.meta or {},
     }
 
 

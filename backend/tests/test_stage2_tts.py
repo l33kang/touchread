@@ -1,5 +1,6 @@
 """Tests for Stage 2 TTS."""
 
+from app.stage2 import tts as tts_module
 from app.stage2.tts import (
     TTSConfig,
     TTSEngine,
@@ -42,10 +43,17 @@ def test_get_tts_backend_status():
     assert all(isinstance(v, bool) for v in status.values())
 
 
-def test_list_available_voices_coqui():
+def test_list_available_voices_coqui(monkeypatch):
+    class FakeTTS:
+        def __init__(self, model_name):
+            self.model_name = model_name
+            self.speakers = ["speaker_1", "speaker_2"]
+
+    monkeypatch.setattr(tts_module, "TTS", FakeTTS, raising=False)
+    monkeypatch.setattr(tts_module, "COQUI_TTS_AVAILABLE", True)
+    monkeypatch.setattr(tts_module, "_apply_xtts_compatibility", lambda: None)
     voices = list_available_voices("coqui")
-    # Returns empty list if not available, or list of speakers
-    assert isinstance(voices, list)
+    assert voices == ["speaker_1", "speaker_2"]
 
 
 def test_list_available_voices_bark():

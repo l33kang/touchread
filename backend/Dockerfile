@@ -52,8 +52,8 @@ COPY . .
 # Create application user and data directory
 RUN useradd -m appuser && mkdir -p /data && chown -R appuser:appuser /data
 
-RUN mkdir -p /home/appuser/.local/share/tts \
-    && chown -R appuser:appuser /home/appuser/.local/share
+RUN mkdir -p /home/appuser/.local/share/tts /home/appuser/.cache/huggingface \
+    && chown -R appuser:appuser /home/appuser/.local/share /home/appuser/.cache
 
 USER appuser
 

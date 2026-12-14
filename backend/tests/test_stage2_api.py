@@ -1,0 +1,309 @@
+﻿import importlib
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from rq.exceptions import NoSuchJobError
+
+
+stage2_api = importlib.import_module("app.stage2.router")
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage2_api, "RESULTS_DIR", tmp_path)
+
+    app = FastAPI()
+    app.include_router(stage2_api.router)
+
+    return TestClient(app)
+
+
+def test_translate_document_queues_job(client, tmp_path, monkeypatch):
+    document_id = str(uuid4())
+    (tmp_path / f"{document_id}.json").write_text("{}", encoding="utf-8")
+
+    enqueued = {}
+    stored = {}
+
+    monkeypatch.setattr(
+        stage2_api.redis_connection,
+        "get",
+        lambda key: None,
+    )
+    monkeypatch.setattr(
+        stage2_api.redis_connection,
+        "set",
+        lambda key, value: stored.update({key: value}),
+    )
+
+    def fake_enqueue(*args, **kwargs):
+        enqueued["args"] = args
+        enqueued["kwargs"] = kwargs
+        return SimpleNamespace(id="fake-translation-job")
+
+    monkeypatch.setattr(stage2_api.ml_queue, "enqueue", fake_enqueue)
+
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": document_id,
+            "source_language": "eng",
+            "target_language": "kin",
+        },
+    )
+
+    assert response.status_code == 202
+    data = response.json()
+    assert data["document_id"] == document_id
+    assert data["job_id"] == "fake-translation-job"
+    assert data["status"] == "queued"
+    assert data["message"] == "Translation has been queued."
+    assert enqueued["args"] == (
+        "app.stage2.tasks.translate_document_task",
+        document_id,
+        "eng",
+        "kin",
+    )
+    assert enqueued["kwargs"] == {
+        "job_timeout": 1800,
+        "result_ttl": 86400,
+    }
+    assert stored == {
+        f"translation:{document_id}:eng:kin:job_id": "fake-translation-job"
+    }
+
+
+def test_translate_rejects_invalid_document_id(client):
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": "not-a-uuid",
+            "source_language": "eng",
+            "target_language": "kin",
+        },
+    )
+
+    assert response.status_code == 400
+
+
+def test_translate_rejects_unsupported_language(client):
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": str(uuid4()),
+            "source_language": "fra",
+            "target_language": "kin",
+        },
+    )
+
+    assert response.status_code == 422
+    assert "Unsupported language" in response.json()["detail"]
+
+
+def test_translate_returns_404_when_ocr_result_is_missing(client):
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": str(uuid4()),
+            "source_language": "eng",
+            "target_language": "kin",
+        },
+    )
+
+    assert response.status_code == 404
+
+
+def test_translate_rejects_same_source_and_target_language(client):
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": str(uuid4()),
+            "source_language": "ara",
+            "target_language": "ara",
+        },
+    )
+
+    assert response.status_code == 422
+    assert "must be different" in response.json()["detail"]
+
+
+def test_translate_reuses_existing_active_job(
+    client, tmp_path, monkeypatch
+):
+    document_id = str(uuid4())
+    (tmp_path / f"{document_id}.json").write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(
+        stage2_api.redis_connection,
+        "get",
+        lambda key: b"existing-translation-job",
+    )
+    monkeypatch.setattr(
+        stage2_api.Job,
+        "fetch",
+        lambda *args, **kwargs: SimpleNamespace(
+            id="existing-translation-job",
+            get_status=lambda: SimpleNamespace(value="started"),
+        ),
+    )
+    monkeypatch.setattr(
+        stage2_api.ml_queue,
+        "enqueue",
+        lambda *args, **kwargs: pytest.fail(
+            "An active translation job should be reused."
+        ),
+    )
+
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": document_id,
+            "source_language": "eng",
+            "target_language": "kin",
+        },
+    )
+
+    assert response.status_code == 202
+    data = response.json()
+    assert data["job_id"] == "existing-translation-job"
+    assert data["status"] == "started"
+    assert data["message"] == "Translation is already in progress."
+
+
+def test_translate_requeues_when_stored_job_is_missing(
+    client, tmp_path, monkeypatch
+):
+    document_id = str(uuid4())
+    (tmp_path / f"{document_id}.json").write_text(
+        "{}", encoding="utf-8"
+    )
+    enqueued = []
+
+    monkeypatch.setattr(
+        stage2_api.redis_connection,
+        "get",
+        lambda key: b"expired-job-id",
+    )
+
+    def missing_job(*args, **kwargs):
+        raise NoSuchJobError("Job not found")
+
+    monkeypatch.setattr(stage2_api.Job, "fetch", missing_job)
+
+    def fake_enqueue(*args, **kwargs):
+        enqueued.append((args, kwargs))
+        return SimpleNamespace(id="replacement-job")
+
+    monkeypatch.setattr(stage2_api.ml_queue, "enqueue", fake_enqueue)
+    monkeypatch.setattr(
+        stage2_api.redis_connection,
+        "set",
+        lambda *args, **kwargs: None,
+    )
+
+    response = client.post(
+        "/api/stage2/translate",
+        json={
+            "document_id": document_id,
+            "source_language": "eng",
+            "target_language": "kin",
+        },
+    )
+
+    assert response.status_code == 202
+    assert response.json()["job_id"] == "replacement-job"
+    assert len(enqueued) == 1
+
+def test_tts_success_and_audio_file_serving(client, tmp_path, monkeypatch):
+    document_id = str(uuid4())
+    audio_root = tmp_path / "audio"
+    monkeypatch.setattr(stage2_api, "AUDIO_DIR", audio_root)
+
+    def fake_synthesize_speech(**kwargs):
+        output_path = Path(kwargs["output_path"])
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b"RIFF" + b"\x00" * 40)
+
+        return SimpleNamespace(
+            audio_path=str(output_path),
+            text=kwargs["text"],
+            language=kwargs["language"],
+            speaker=None,
+            sample_rate=22050,
+            duration_seconds=2.5,
+            latency_ms=300,
+            backend=kwargs["backend"],
+            model_name="facebook/mms-tts-kin",
+        )
+
+    from pathlib import Path
+
+    monkeypatch.setattr(
+        stage2_api,
+        "synthesize_speech",
+        fake_synthesize_speech,
+    )
+
+    response = client.post(
+        "/api/stage2/tts",
+        json={
+            "document_id": document_id,
+            "language": "kin",
+            "text": "Muraho isi.",
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["document_id"] == document_id
+    assert data["language"] == "kin"
+    assert data["duration_seconds"] == 2.5
+    assert data["audio_url"].startswith("/api/stage2/audio/")
+
+    audio_response = client.get(data["audio_url"])
+    assert audio_response.status_code == 200
+    assert audio_response.headers["content-type"] == "audio/wav"
+    assert audio_response.content.startswith(b"RIFF")
+
+
+def test_tts_rejects_empty_text(client):
+    response = client.post(
+        "/api/stage2/tts",
+        json={
+            "document_id": str(uuid4()),
+            "language": "eng",
+            "text": "   ",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_tts_requires_explicit_arabic_mms_model(
+    client, monkeypatch
+):
+    monkeypatch.setenv("STAGE2_TTS_BACKEND", "mms")
+    monkeypatch.delenv("STAGE2_TTS_MODEL", raising=False)
+
+    response = client.post(
+        "/api/stage2/tts",
+        json={
+            "document_id": str(uuid4()),
+            "language": "ara",
+            "text": "مرحبا",
+        },
+    )
+
+    assert response.status_code == 422
+    assert "Arabic MMS requires" in response.json()["detail"]
+
+
+def test_audio_route_rejects_path_traversal(client):
+    response = client.get(
+        f"/api/stage2/audio/{uuid4()}/../secret.wav"
+    )
+
+    assert response.status_code in (400, 404)

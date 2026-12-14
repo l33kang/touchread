@@ -13,13 +13,11 @@ import {
   Download,
   RotateCcw,
   CheckCircle2,
-  AlertCircle,
   Volume2,
   Languages,
   Mic,
   Headphones,
 } from "lucide-react";
-import "./App.css";
 
 const OUTPUT_FORMATS = [
   {
@@ -378,28 +376,45 @@ function App() {
 
     try {
       setIsStage2Processing(true);
-      setStage2Progress("Translating document...");
+      setStage2Progress("Starting translation...");
+      setTranslationResult(null);
 
-      // Call Stage 2 translation API
-      const response = await fetch(
-        `/api/stage2/translate`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            document_id: documentData.document_id,
-            source_language: language,
-            target_language: targetLanguage,
-          }),
-        }
-      );
+      const response = await fetch("/api/stage2/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          document_id: documentData.document_id,
+          source_language: language,
+          target_language: targetLanguage,
+        }),
+      });
 
       if (!response.ok) {
         throw new Error(await getErrorMessage(response));
       }
 
-      const result = await response.json();
-      setTranslationResult(result);
+      const jobData = await response.json();
+
+      setStage2Progress("Translation is processing...");
+      await waitForJob(jobData.job_id);
+
+      setStage2Progress("Loading translated sentences...");
+
+      const params = new URLSearchParams({
+        source_language: language,
+        target_language: targetLanguage,
+      });
+
+      const resultResponse = await fetch(
+        `/api/stage2/translations/${documentData.document_id}?${params}`
+      );
+
+      if (!resultResponse.ok) {
+        throw new Error(await getErrorMessage(resultResponse));
+      }
+
+      const translation = await resultResponse.json();
+      setTranslationResult(translation);
       setStage2Progress("Translation complete!");
     } catch (error: any) {
       setStage2Progress(`Translation failed: ${error.message}`);
@@ -730,8 +745,7 @@ function App() {
           )}
 
           {/* Stage 2 Features */}
-          {!isPdf && (
-            <section className="results-section stage2-section">
+          <section className="results-section stage2-section">
               <div className="results-section-heading">
                 <div>
                   <span className="step-number">04</span>
@@ -744,7 +758,13 @@ function App() {
                   <button
                     key={feature.id}
                     className={`stage2-feature-card ${stage2Mode === feature.id ? "active" : ""}`}
-                    onClick={() => setStage2Mode(stage2Mode === feature.id ? null : feature.id)}
+                    onClick={() =>
+                      setStage2Mode(
+                        stage2Mode === feature.id
+                          ? null
+                          : feature.id as "translate" | "tts" | "interactive"
+                      )
+                    }
                     disabled={isStage2Processing}
                   >
                     <div className="stage2-feature-icon">
@@ -908,7 +928,6 @@ function App() {
                 </div>
               )}
             </section>
-          )}
 
           <div className="results-footer-note">
             <ShieldCheck size={16} />
@@ -999,7 +1018,10 @@ function App() {
               type="file"
               accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
               hidden
-              onChange={(event) => handleFile(event.target.files?.[0] || null)}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) handleFile(file);
+              }}
             />
 
             {selectedFile ? (

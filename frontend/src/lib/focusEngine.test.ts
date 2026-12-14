@@ -1,13 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   FocusEngine,
-  createFocusEngine,
   createSentenceElements,
   injectFocusStyles,
   defaultFocusStyles,
   Sentence,
   TimingMap,
-  FocusEngineConfig,
 } from './focusEngine';
 
 // Mock HTMLAudioElement
@@ -61,25 +59,12 @@ class MockAudioElement {
   }
 }
 
-// Mock document methods
-const mockQuerySelectorAll = vi.fn();
-const mockQuerySelector = vi.fn();
-const mockGetElementById = vi.fn();
-const mockCreateElement = vi.fn();
-const mockAppendChild = vi.fn();
-const mockAddEventListener = vi.fn();
-const mockRemoveEventListener = vi.fn();
-const mockClassList = {
-  add: vi.fn(),
-  remove: vi.fn(),
-  contains: vi.fn(),
-};
-
 describe('FocusEngine', () => {
   let container: HTMLElement;
   let audioElement: MockAudioElement;
   let timingMap: TimingMap[];
   let sentences: Sentence[];
+  let sentenceEls: HTMLElement[];
   let engine: FocusEngine;
   let callbacks: {
     onSentenceChange: ReturnType<typeof vi.fn>;
@@ -88,6 +73,8 @@ describe('FocusEngine', () => {
   };
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(performance, 'now').mockImplementation(() => Date.now());
     vi.clearAllMocks();
 
     // Setup DOM
@@ -115,7 +102,7 @@ describe('FocusEngine', () => {
     audioElement = new MockAudioElement();
 
     // Create mock sentence elements in container
-    const sentenceEls = sentences.map((s, i) => {
+    sentenceEls = sentences.map((s, i) => {
       const el = document.createElement('span');
       el.dataset.sentenceIndex = String(i);
       el.textContent = s.text;
@@ -156,6 +143,8 @@ describe('FocusEngine', () => {
   afterEach(() => {
     engine.destroy();
     container.remove();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   describe('initialization', () => {
@@ -169,8 +158,7 @@ describe('FocusEngine', () => {
     });
 
     it('should set upcoming class on all sentences initially', () => {
-      const state = engine.getState();
-      sentenceEls.forEach((el, i) => {
+      sentenceEls.forEach((el) => {
         expect(el.classList.contains('upcoming')).toBe(true);
         expect(el.classList.contains('focused')).toBe(false);
         expect(el.classList.contains('read')).toBe(false);

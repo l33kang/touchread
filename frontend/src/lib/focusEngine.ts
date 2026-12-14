@@ -66,12 +66,12 @@ export class FocusEngine {
   private config: FocusEngineConfig;
   private callbacks: FocusEngineCallbacks;
   private state: FocusEngineState;
-  private animationFrameId: number | null = null;
-  private lastUpdateTime: number = 0;
+  private lastUpdateTime: number = -Infinity;
   private audioElement: HTMLAudioElement | null = null;
   private sentenceElements: Map<number, HTMLElement> = new Map();
   private containerElement: HTMLElement | null = null;
   private boundHandleTimeUpdate: (event: Event) => void;
+  private boundHandleAudioError: (event: Event) => void;
   private boundHandleKeyDown: (event: KeyboardEvent) => void;
   private boundHandleClick: (event: MouseEvent) => void;
 
@@ -128,6 +128,7 @@ export class FocusEngine {
 
     // Bind event handlers
     this.boundHandleTimeUpdate = this.handleTimeUpdate.bind(this);
+    this.boundHandleAudioError = this.handleAudioError.bind(this);
     this.boundHandleKeyDown = this.handleKeyDown.bind(this);
     this.boundHandleClick = this.handleClick.bind(this);
 
@@ -166,7 +167,7 @@ export class FocusEngine {
       this.audioElement.addEventListener('ended', this.handleAudioEnded.bind(this));
       this.audioElement.addEventListener('play', this.handlePlay.bind(this));
       this.audioElement.addEventListener('pause', this.handlePause.bind(this));
-      this.audioElement.addEventListener('error', this.handleAudioError.bind(this));
+      this.audioElement.addEventListener('error', this.boundHandleAudioError);
     }
 
     // Set initial classes
@@ -176,7 +177,7 @@ export class FocusEngine {
   /**
    * Handle audio timeupdate event - debounced for performance.
    */
-  private handleTimeUpdate(event: Event): void {
+  private handleTimeUpdate(): void {
     const now = performance.now();
 
     // Debounce updates
@@ -265,7 +266,10 @@ export class FocusEngine {
 
     if (!isVisible) {
       currentEl.scrollIntoView({
-        behavior: this.config.scrollBehavior,
+        behavior:
+          this.config.scrollBehavior === 'center'
+            ? 'auto'
+            : this.config.scrollBehavior,
         block: 'center',
       });
     }
@@ -354,7 +358,7 @@ export class FocusEngine {
   /**
    * Handle audio error event.
    */
-  private handleAudioError(event: Event): void {
+  private handleAudioError(): void {
     const error = new Error('Audio playback error');
     if (this.callbacks.onError) {
       this.callbacks.onError(error);
@@ -471,7 +475,15 @@ export class FocusEngine {
    */
   getProgress(): number {
     if (this.state.totalDuration === 0) return 0;
-    return Math.min(100, (this.state.currentTime / this.state.totalDuration) * 100);
+
+    const currentTime = this.audioElement
+      ? this.audioElement.currentTime * 1000
+      : this.state.currentTime;
+
+    return Math.min(
+      100,
+      Math.max(0, (currentTime / this.state.totalDuration) * 100)
+    );
   }
 
   /**
@@ -500,7 +512,7 @@ export class FocusEngine {
       this.audioElement.removeEventListener('ended', this.handleAudioEnded.bind(this));
       this.audioElement.removeEventListener('play', this.handlePlay.bind(this));
       this.audioElement.removeEventListener('pause', this.handlePause.bind(this));
-      this.audioElement.removeEventListener('error', this.handleAudioError.bind(this));
+      this.audioElement.removeEventListener('error', this.boundHandleAudioError);
     }
 
     if (this.config.keyboardNavigation) {

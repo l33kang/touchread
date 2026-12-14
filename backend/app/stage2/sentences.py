@@ -59,7 +59,6 @@ ENGLISH_ABBREVIATIONS = {
     "sep", "sept", "oct", "nov", "dec",
     "mon", "tue", "wed", "thu", "fri", "sat", "sun",
     "am", "pm", "a.m", "p.m",
-    "u.s", "u.k", "u.n", "e.u",
     "ph.d", "m.d", "b.a", "m.a", "b.s", "m.s",
     "inc", "ltd", "corp", "co", "llc",
     "gov", "rep", "sen", "rev", "hon",
@@ -100,7 +99,12 @@ def _pysbd_segment(text: str, language: str) -> list[str]:
     try:
         lang_code = language.lower()[:2]
         segmenter = Segmenter(language=lang_code, clean=False)
-        return segmenter.segment(text)
+        sentences = segmenter.segment(text)
+        return [
+            sentence.strip()
+            for sentence in sentences
+            if sentence.strip()
+        ]
     except Exception:
         return []
 
