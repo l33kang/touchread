@@ -428,28 +428,35 @@ function App() {
 
     try {
       setIsStage2Processing(true);
-      setStage2Progress("Generating audio...");
+      setAudioResult(null);
+      setStage2Progress("Queuing audio generation...");
 
-      const response = await fetch(
-        `/api/stage2/tts`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            document_id: documentData.document_id,
-            language: targetLanguage,
-            text: translationResult?.translated_text || documentData.text,
-          }),
-        }
-      );
+      const response = await fetch("/api/stage2/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          document_id: documentData.document_id,
+          language: targetLanguage,
+          text: translationResult?.translated_text || documentData.text,
+        }),
+      });
 
       if (!response.ok) {
         throw new Error(await getErrorMessage(response));
       }
 
-      const result = await response.json();
+      const jobData = await response.json();
+
+      setStage2Progress("Audio generation is processing...");
+
+      const result = await waitForJob(jobData.job_id);
+
+      if (!result?.audio_url) {
+        throw new Error("TTS finished without returning an audio URL.");
+      }
+
       setAudioResult(result);
-      setStage2Progress("Audio generated!");
+      setStage2Progress("Audio generated successfully!");
     } catch (error: any) {
       setStage2Progress(`TTS failed: ${error.message}`);
     } finally {
@@ -830,7 +837,21 @@ function App() {
                     {translationResult && (
                       <div className="translation-result">
                         <h4>Translation Result</h4>
-                        <pre>{JSON.stringify(translationResult, null, 2)}</pre>
+                        <div className="translation-sentences">
+                          {translationResult.sentences?.map((sentence: any) => (
+                            <article
+                              className="translation-sentence"
+                              key={sentence.index}
+                            >
+                              <p className="translation-source">
+                                {sentence.source_text}
+                              </p>
+                              <p className="translation-output">
+                                {sentence.translated_text}
+                              </p>
+                            </article>
+                          ))}
+                        </div>
                         <button
                           className="process-button secondary"
                           onClick={handleTTS}

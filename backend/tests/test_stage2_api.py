@@ -217,35 +217,23 @@ def test_translate_requeues_when_stored_job_is_missing(
     assert response.json()["job_id"] == "replacement-job"
     assert len(enqueued) == 1
 
-def test_tts_success_and_audio_file_serving(client, tmp_path, monkeypatch):
+def test_tts_queues_job_and_audio_file_serving(
+    client, tmp_path, monkeypatch
+):
     document_id = str(uuid4())
     audio_root = tmp_path / "audio"
     monkeypatch.setattr(stage2_api, "AUDIO_DIR", audio_root)
+    monkeypatch.delenv("STAGE2_TTS_BACKEND", raising=False)
+    monkeypatch.delenv("STAGE2_TTS_MODEL", raising=False)
 
-    def fake_synthesize_speech(**kwargs):
-        output_path = Path(kwargs["output_path"])
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_bytes(b"RIFF" + b"\x00" * 40)
+    enqueued = {}
 
-        return SimpleNamespace(
-            audio_path=str(output_path),
-            text=kwargs["text"],
-            language=kwargs["language"],
-            speaker=None,
-            sample_rate=22050,
-            duration_seconds=2.5,
-            latency_ms=300,
-            backend=kwargs["backend"],
-            model_name="facebook/mms-tts-kin",
-        )
+    def fake_enqueue(*args, **kwargs):
+        enqueued["args"] = args
+        enqueued["kwargs"] = kwargs
+        return SimpleNamespace(id="fake-tts-job")
 
-    from pathlib import Path
-
-    monkeypatch.setattr(
-        stage2_api,
-        "synthesize_speech",
-        fake_synthesize_speech,
-    )
+    monkeypatch.setattr(stage2_api.tts_queue, "enqueue", fake_enqueue)
 
     response = client.post(
         "/api/stage2/tts",
@@ -256,14 +244,33 @@ def test_tts_success_and_audio_file_serving(client, tmp_path, monkeypatch):
         },
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 202
     data = response.json()
     assert data["document_id"] == document_id
-    assert data["language"] == "kin"
-    assert data["duration_seconds"] == 2.5
-    assert data["audio_url"].startswith("/api/stage2/audio/")
+    assert data["job_id"] == "fake-tts-job"
+    assert data["status"] == "queued"
+    assert data["message"] == "Audio generation has been queued."
+    assert enqueued["args"] == (
+        "app.stage2.tasks.generate_audio_task",
+        document_id,
+        "kin",
+        "Muraho isi.",
+        None,
+        "mms",
+        "",
+    )
+    assert enqueued["kwargs"] == {
+        "job_timeout": 1800,
+        "result_ttl": 86400,
+    }
 
-    audio_response = client.get(data["audio_url"])
+    audio_path = audio_root / document_id / "speech_test.wav"
+    audio_path.parent.mkdir(parents=True, exist_ok=True)
+    audio_path.write_bytes(b"RIFF" + b"\x00" * 40)
+
+    audio_response = client.get(
+        f"/api/stage2/audio/{document_id}/speech_test.wav"
+    )
     assert audio_response.status_code == 200
     assert audio_response.headers["content-type"] == "audio/wav"
     assert audio_response.content.startswith(b"RIFF")

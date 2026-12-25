@@ -1,5 +1,8 @@
 """Tests for Stage 2 TTS."""
 
+import sys
+import types
+
 from app.stage2 import tts as tts_module
 from app.stage2.tts import (
     TTSConfig,
@@ -49,7 +52,12 @@ def test_list_available_voices_coqui(monkeypatch):
             self.model_name = model_name
             self.speakers = ["speaker_1", "speaker_2"]
 
-    monkeypatch.setattr(tts_module, "TTS", FakeTTS, raising=False)
+    tts_package = types.ModuleType("TTS")
+    tts_package.__path__ = []
+    tts_api = types.ModuleType("TTS.api")
+    tts_api.TTS = FakeTTS
+    monkeypatch.setitem(sys.modules, "TTS", tts_package)
+    monkeypatch.setitem(sys.modules, "TTS.api", tts_api)
     monkeypatch.setattr(tts_module, "COQUI_TTS_AVAILABLE", True)
     monkeypatch.setattr(tts_module, "_apply_xtts_compatibility", lambda: None)
     voices = list_available_voices("coqui")

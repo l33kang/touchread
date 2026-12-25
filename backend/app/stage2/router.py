@@ -9,8 +9,7 @@ from pydantic import BaseModel
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
 
-from app.queue import ml_queue, redis_connection
-from app.stage2.tts import synthesize_speech
+from app.queue import ml_queue, tts_queue, redis_connection
 
 
 router = APIRouter(prefix="/api/stage2", tags=["stage2"])
@@ -120,13 +119,16 @@ def translate_document(request: TranslationRequest):
     }
 
 
-@router.post("/tts")
+@router.post("/tts", status_code=202)
 def generate_audio(request: TTSRequest):
     document_id = validate_document_id(request.document_id)
     language = validate_language(request.language)
 
     if not request.text or not request.text.strip():
-        raise HTTPException(status_code=422, detail="Text cannot be empty.")
+        raise HTTPException(
+            status_code=422,
+            detail="Text cannot be empty.",
+        )
 
     backend = (
         request.backend
@@ -147,69 +149,27 @@ def generate_audio(request: TTSRequest):
     if backend == "mms" and language == "ara" and not configured_model:
         raise HTTPException(
             status_code=422,
-            detail=(
-                "Arabic MMS requires an explicitly configured model. "
-                "Set STAGE2_TTS_MODEL or provide model_name after verifying "
-                "the Arabic model."
-            ),
+            detail="Arabic MMS requires an explicitly configured model.",
         )
 
-    if backend == "coqui":
-        model_name = (
-            configured_model
-            or "tts_models/multilingual/multi-dataset/xtts_v2"
-        )
-    else:
-        # An empty model name lets the existing MMS loader select its
-        # built-in English or Kinyarwanda model mapping.
-        model_name = configured_model
+    job = tts_queue.enqueue(
+        "app.stage2.tasks.generate_audio_task",
+        document_id,
+        language,
+        request.text.strip(),
+        request.speaker,
+        backend,
+        configured_model,
+        job_timeout=1800,
+        result_ttl=86400,
+    )
 
-    device = os.getenv("STAGE2_TTS_DEVICE", "auto")
-
-    output_dir = AUDIO_DIR / document_id
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    filename = f"speech_{uuid.uuid4().hex}.wav"
-    output_path = output_dir / filename
-
-    try:
-        result = synthesize_speech(
-            text=request.text.strip(),
-            language=language,
-            backend=backend,
-            model_name=model_name,
-            speaker=request.speaker,
-            output_path=str(output_path),
-            device=device,
-        )
-
-        if not output_path.is_file():
-            raise RuntimeError("TTS completed without creating the audio file.")
-
-        return {
-            "document_id": document_id,
-            "language": language,
-            "text": result.text,
-            "audio_url": (
-                f"/api/stage2/audio/{document_id}/{filename}"
-            ),
-            "duration_seconds": result.duration_seconds,
-            "sample_rate": result.sample_rate,
-            "latency_ms": result.latency_ms,
-            "backend": result.backend,
-            "model_name": result.model_name,
-            "speaker": result.speaker,
-        }
-
-    except Exception as exc:
-        # Remove an incomplete output file if synthesis failed.
-        if output_path.exists():
-            output_path.unlink()
-
-        raise HTTPException(
-            status_code=500,
-            detail=f"Speech generation failed: {type(exc).__name__}: {exc}",
-        ) from exc
+    return {
+        "document_id": document_id,
+        "job_id": job.id,
+        "status": "queued",
+        "message": "Audio generation has been queued.",
+    }
 
 
 @router.get("/translations/{document_id}")

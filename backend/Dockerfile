@@ -35,6 +35,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Install matching CPU-only PyTorch and TorchAudio versions
+RUN pip install --no-cache-dir \
+    torch==2.10.0 \
+    torchaudio==2.10.0 \
+    --index-url https://download.pytorch.org/whl/cpu
+
 # Stage 2 dependencies
 COPY requirements-stage2.txt .
 RUN pip install \

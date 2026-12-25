@@ -46,6 +46,26 @@ services:
         reservations:
           memory: 4G
 
+  tts-worker:
+    build: ./backend
+    command: rq worker --worker-class rq.SimpleWorker tts --url redis://redis:6379
+    volumes:
+      - data:/data
+      - model-cache:/home/appuser/.cache
+    environment:
+      - DATA_DIR=/data
+      - HF_HOME=/home/appuser/.cache/huggingface
+      - TRANSFORMERS_CACHE=/home/appuser/.cache/huggingface
+      - STAGE2_TTS_BACKEND=mms
+      - STAGE2_TTS_DEVICE=cpu
+    depends_on: [redis]
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+
   redis:
     image: redis:7-alpine
     volumes: ["redis-data:/data"]

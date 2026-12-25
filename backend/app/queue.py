@@ -18,3 +18,9 @@ ml_queue = Queue(
     connection=redis_connection,
     default_timeout=1800,
 )
+
+tts_queue = Queue(
+    "tts",
+    connection=redis_connection,
+    default_timeout=1800,
+)

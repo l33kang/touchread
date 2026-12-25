@@ -5,12 +5,14 @@ import json
 import logging
 import os
 import time
+import uuid
 from pathlib import Path
 
 from rq import get_current_job
 
 from app.stage2.preprocess import load_ocr_json, preprocess_document
 from app.stage2.translate import Translator, TranslationConfig
+from app.stage2.tts import synthesize_speech
 
 logger = logging.getLogger(__name__)
 
@@ -221,4 +223,72 @@ def translate_document_task(
         "sentence_count": total,
         "model_load_seconds": round(model_load_seconds, 2),
         "inference_seconds": round(inference_seconds, 2),
+    }
+
+def generate_audio_task(
+    document_id: str,
+    language: str,
+    text: str,
+    speaker: str | None = None,
+    backend: str | None = None,
+    model_name: str | None = None,
+) -> dict:
+    """Generate speech in the dedicated TTS worker."""
+
+    job = get_current_job()
+
+    backend = (
+        backend
+        or os.getenv("STAGE2_TTS_BACKEND", "mms")
+    ).strip().lower()
+
+    model_name = (
+        model_name
+        or os.getenv("STAGE2_TTS_MODEL", "")
+    ).strip()
+
+    device = os.getenv("STAGE2_TTS_DEVICE", "auto")
+
+    output_dir = DATA_DIR / "stage2" / "audio" / document_id
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    filename = f"speech_{uuid.uuid4().hex}.wav"
+    output_path = output_dir / filename
+
+    update_progress(
+        job,
+        stage="generating_audio",
+        progress=0,
+    )
+
+    result = synthesize_speech(
+        text=text.strip(),
+        language=language,
+        backend=backend,
+        model_name=model_name,
+        speaker=speaker,
+        output_path=str(output_path),
+        device=device,
+    )
+
+    if not output_path.is_file():
+        raise RuntimeError("TTS completed without creating the audio file.")
+
+    update_progress(
+        job,
+        stage="completed",
+        progress=100,
+    )
+
+    return {
+        "document_id": document_id,
+        "language": language,
+        "text": result.text,
+        "audio_url": f"/api/stage2/audio/{document_id}/{filename}",
+        "duration_seconds": result.duration_seconds,
+        "sample_rate": result.sample_rate,
+        "latency_ms": result.latency_ms,
+        "backend": result.backend,
+        "model_name": result.model_name,
+        "speaker": result.speaker,
     }

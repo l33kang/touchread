@@ -2,6 +2,7 @@
 
 Supports multiple TTS backends with a unified interface.
 """
+import importlib.util
 import logging
 import os
 import tempfile
@@ -22,11 +23,7 @@ try:
 except ImportError:
     TORCH_AUDIO_AVAILABLE = False
 
-try:
-    from TTS.api import TTS
-    COQUI_TTS_AVAILABLE = True
-except ImportError:
-    COQUI_TTS_AVAILABLE = False
+COQUI_TTS_AVAILABLE = importlib.util.find_spec("TTS") is not None
 
 try:
     from bark import generate_audio, SAMPLE_RATE as BARK_SAMPLE_RATE
@@ -149,6 +146,11 @@ class TTSEngine:
         """Load Coqui TTS model."""
         if not COQUI_TTS_AVAILABLE:
             raise RuntimeError("Coqui TTS not installed. Install with: pip install coqui-tts")
+
+        try:
+            from TTS.api import TTS
+        except Exception as exc:
+            raise RuntimeError(f"Coqui TTS could not be loaded: {exc}") from exc
 
         _apply_xtts_compatibility()
 
@@ -592,10 +594,15 @@ def synthesize_long_form(
 def list_available_voices(backend: str = "coqui", model_name: str = "") -> list[str]:
     """List available voices/speakers for a backend."""
     if backend == "coqui" and COQUI_TTS_AVAILABLE:
-        _apply_xtts_compatibility()
-        tts = TTS(model_name or "tts_models/multilingual/multi-dataset/xtts_v2")
-        if hasattr(tts, "speakers"):
-            return tts.speakers or []
+        try:
+            from TTS.api import TTS
+            _apply_xtts_compatibility()
+            tts = TTS(model_name or "tts_models/multilingual/multi-dataset/xtts_v2")
+            if hasattr(tts, "speakers"):
+                return tts.speakers or []
+        except Exception:
+            logger.exception("Failed to load Coqui voices")
+            return []
     elif backend == "silero" and SILERO_AVAILABLE:
         return ["v3_en", "v3_en_indic", "v4_en", "v3_de", "v3_fr", "v3_es", "v3_ru"]
     elif backend == "bark" and BARK_AVAILABLE:
