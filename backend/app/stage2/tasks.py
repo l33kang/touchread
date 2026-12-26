@@ -6,13 +6,17 @@ import logging
 import os
 import time
 import uuid
+import tempfile
+
+import numpy as np
+import soundfile as sf
 from pathlib import Path
 
 from rq import get_current_job
 
 from app.stage2.preprocess import load_ocr_json, preprocess_document
 from app.stage2.translate import Translator, TranslationConfig
-from app.stage2.tts import synthesize_speech
+from app.stage2.tts import TTSConfig, TTSEngine, synthesize_speech
 
 logger = logging.getLogger(__name__)
 
@@ -291,4 +295,136 @@ def generate_audio_task(
         "backend": result.backend,
         "model_name": result.model_name,
         "speaker": result.speaker,
+    }
+
+
+def generate_sentence_audio_task(
+    document_id: str,
+    language: str,
+    sentences: list[dict],
+    speaker: str | None = None,
+    backend: str | None = None,
+    model_name: str | None = None,
+) -> dict:
+    """Generate one audio track with sentence-level timing metadata."""
+
+    job = get_current_job()
+
+    backend = (
+        backend or os.getenv("STAGE2_TTS_BACKEND", "mms")
+    ).strip().lower()
+
+    model_name = (
+        model_name or os.getenv("STAGE2_TTS_MODEL", "")
+    ).strip()
+
+    device = os.getenv("STAGE2_TTS_DEVICE", "auto")
+
+    valid_sentences = [
+        {"index": int(item["index"]), "text": item["text"].strip()}
+        for item in sentences
+        if item.get("text") and item["text"].strip()
+    ]
+
+    if not valid_sentences:
+        raise ValueError("No valid sentences provided for TTS.")
+
+    output_dir = DATA_DIR / "stage2" / "audio" / document_id
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    filename = f"speech_{uuid.uuid4().hex}.wav"
+    output_path = output_dir / filename
+
+    segments = []
+    audio_parts = []
+    sample_rate = None
+    cursor = 0
+    silence_frames = 0
+
+    update_progress(job, stage="generating_sentences", progress=0)
+
+    with tempfile.TemporaryDirectory(dir=output_dir) as temp_dir:
+        config = TTSConfig(
+            backend=backend,
+            model_name=model_name,
+            speaker=speaker,
+            language=language,
+            device=device,
+            output_dir=temp_dir,
+        )
+        engine = TTSEngine(config)
+
+        for position, sentence in enumerate(valid_sentences):
+            result = engine.synthesize(
+                sentence["text"],
+                language=language,
+                speaker=speaker,
+                filename=f"sentence_{position}.wav",
+            )
+
+            audio, current_rate = sf.read(
+                result.audio_path,
+                dtype="float32",
+                always_2d=True,
+            )
+
+            if sample_rate is None:
+                sample_rate = current_rate
+                silence_frames = int(sample_rate * 0.2)
+            elif current_rate != sample_rate:
+                raise RuntimeError("Sentence audio sample rates do not match.")
+
+            if audio.shape[0] == 0:
+                continue
+
+            if segments:
+                audio_parts.append(
+                    np.zeros((silence_frames, audio.shape[1]), dtype="float32")
+                )
+                cursor += silence_frames
+
+            start = cursor / sample_rate
+            audio_parts.append(audio)
+            cursor += audio.shape[0]
+            end = cursor / sample_rate
+
+            segments.append({
+                "index": sentence["index"],
+                "start": round(start, 4),
+                "end": round(end, 4),
+            })
+
+            progress = int((position + 1) / len(valid_sentences) * 95)
+            update_progress(
+                job,
+                stage="generating_sentences",
+                progress=progress,
+                sentences_done=position + 1,
+                total_sentences=len(valid_sentences),
+            )
+
+    if not audio_parts or sample_rate is None:
+        raise RuntimeError("TTS did not generate any sentence audio.")
+
+    combined_audio = np.concatenate(audio_parts, axis=0)
+    sf.write(output_path, combined_audio, sample_rate)
+
+    if not output_path.is_file():
+        raise RuntimeError("Combined audio file was not created.")
+
+    duration = len(combined_audio) / sample_rate
+
+    update_progress(job, stage="completed", progress=100)
+
+    return {
+        "document_id": document_id,
+        "language": language,
+        "audio_url": f"/api/stage2/audio/{document_id}/{filename}",
+        "duration_seconds": round(duration, 3),
+        "sample_rate": sample_rate,
+        "backend": backend,
+        "model_name": model_name,
+        "speaker": speaker,
+        "segments": segments,
+        "sync_enabled": True,
     }

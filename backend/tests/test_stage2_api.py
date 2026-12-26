@@ -314,3 +314,55 @@ def test_audio_route_rejects_path_traversal(client):
     )
 
     assert response.status_code in (400, 404)
+
+
+def test_tts_queues_sentence_audio_task(client, monkeypatch):
+    document_id = str(uuid4())
+    enqueued = {}
+
+    def fake_enqueue(*args, **kwargs):
+        enqueued["args"] = args
+        enqueued["kwargs"] = kwargs
+        return SimpleNamespace(id="sentence-tts-job")
+
+    monkeypatch.setattr(
+        stage2_api.tts_queue,
+        "enqueue",
+        fake_enqueue,
+    )
+    monkeypatch.delenv("STAGE2_TTS_BACKEND", raising=False)
+    monkeypatch.delenv("STAGE2_TTS_MODEL", raising=False)
+
+    response = client.post(
+        "/api/stage2/tts",
+        json={
+            "document_id": document_id,
+            "language": "kin",
+            "text": "First. Second.",
+            "sentences": [
+                {"index": 0, "text": "First."},
+                {"index": 1, "text": "Second."},
+            ],
+        },
+    )
+
+    assert response.status_code == 202
+    assert response.json()["job_id"] == "sentence-tts-job"
+
+    assert enqueued["args"] == (
+        "app.stage2.tasks.generate_sentence_audio_task",
+        document_id,
+        "kin",
+        [
+            {"index": 0, "text": "First."},
+            {"index": 1, "text": "Second."},
+        ],
+        None,
+        "mms",
+        "",
+    )
+
+    assert enqueued["kwargs"] == {
+        "job_timeout": 1800,
+        "result_ttl": 86400,
+    }

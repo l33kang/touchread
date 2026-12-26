@@ -1163,6 +1163,12 @@ img {
   border-radius: var(--radius-md);
 }
 
+.translation-sentence.active {
+  background: var(--color-primary-light, rgba(59, 130, 246, 0.10));
+  border-color: var(--color-primary, #3b82f6);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
 .translation-source {
   margin: 0 0 0.625rem;
   color: var(--color-text-secondary);

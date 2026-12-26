@@ -91,6 +91,8 @@ function App() {
   const [targetLanguage, setTargetLanguage] = useState("kin");
   const [translationResult, setTranslationResult] = useState<any>(null);
   const [audioResult, setAudioResult] = useState<any>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [activeSentenceIndex, setActiveSentenceIndex] = useState<number | null>(null);
   const [isStage2Processing, setIsStage2Processing] = useState(false);
   const [stage2Progress, setStage2Progress] = useState("");
 
@@ -423,12 +425,28 @@ function App() {
     }
   }
 
+  function handleAudioTimeUpdate() {
+    const audio = audioRef.current;
+    const segments = audioResult?.segments;
+
+    if (!audio || !Array.isArray(segments)) return;
+
+    const currentSegment = segments.find(
+      (segment: any) =>
+        audio.currentTime >= segment.start &&
+        audio.currentTime < segment.end
+    );
+
+    setActiveSentenceIndex(currentSegment?.index ?? null);
+  }
+
   async function handleTTS() {
     if (!documentData?.document_id) return;
 
     try {
       setIsStage2Processing(true);
       setAudioResult(null);
+      setActiveSentenceIndex(null);
       setStage2Progress("Queuing audio generation...");
 
       const response = await fetch("/api/stage2/tts", {
@@ -438,6 +456,12 @@ function App() {
           document_id: documentData.document_id,
           language: targetLanguage,
           text: translationResult?.translated_text || documentData.text,
+          sentences: translationResult?.sentences?.length
+            ? translationResult.sentences.map((sentence: any) => ({
+                index: sentence.index,
+                text: sentence.translated_text,
+              }))
+            : undefined,
         }),
       });
 
@@ -455,6 +479,7 @@ function App() {
         throw new Error("TTS finished without returning an audio URL.");
       }
 
+      console.log("TTS result received by frontend:", result);
       setAudioResult(result);
       setStage2Progress("Audio generated successfully!");
     } catch (error: any) {
@@ -837,10 +862,23 @@ function App() {
                     {translationResult && (
                       <div className="translation-result">
                         <h4>Translation Result</h4>
+                        {audioResult && (
+                          <audio
+                            ref={audioRef}
+                            controls
+                            src={audioResult.audio_url}
+                            onTimeUpdate={handleAudioTimeUpdate}
+                            onEnded={() => setActiveSentenceIndex(null)}
+                          />
+                        )}
                         <div className="translation-sentences">
                           {translationResult.sentences?.map((sentence: any) => (
                             <article
-                              className="translation-sentence"
+                              className={
+                                activeSentenceIndex === sentence.index
+                                  ? "translation-sentence active"
+                                  : "translation-sentence"
+                              }
                               key={sentence.index}
                             >
                               <p className="translation-source">

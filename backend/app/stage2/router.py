@@ -28,10 +28,16 @@ class TranslationRequest(BaseModel):
     target_language: str = "kin"
 
 
+class TTSSentence(BaseModel):
+    index: int
+    text: str
+
+
 class TTSRequest(BaseModel):
     document_id: str
     language: str
     text: str
+    sentences: list[TTSSentence] | None = None
     speaker: str | None = None
     backend: str | None = None
     model_name: str | None = None
@@ -152,14 +158,42 @@ def generate_audio(request: TTSRequest):
             detail="Arabic MMS requires an explicitly configured model.",
         )
 
+    if request.sentences is not None:
+        sentences = [
+            {"index": sentence.index, "text": sentence.text.strip()}
+            for sentence in request.sentences
+            if sentence.text and sentence.text.strip()
+        ]
+
+        if not sentences:
+            raise HTTPException(
+                status_code=422,
+                detail="At least one non-empty sentence is required.",
+            )
+
+        task_name = "app.stage2.tasks.generate_sentence_audio_task"
+        task_args = (
+            document_id,
+            language,
+            sentences,
+            request.speaker,
+            backend,
+            configured_model,
+        )
+    else:
+        task_name = "app.stage2.tasks.generate_audio_task"
+        task_args = (
+            document_id,
+            language,
+            request.text.strip(),
+            request.speaker,
+            backend,
+            configured_model,
+        )
+
     job = tts_queue.enqueue(
-        "app.stage2.tasks.generate_audio_task",
-        document_id,
-        language,
-        request.text.strip(),
-        request.speaker,
-        backend,
-        configured_model,
+        task_name,
+        *task_args,
         job_timeout=1800,
         result_ttl=86400,
     )
