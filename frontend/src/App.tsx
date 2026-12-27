@@ -187,6 +187,7 @@ function App() {
   const [activeSentenceIndex, setActiveSentenceIndex] = useState<number | null>(null);
   const [interactivePageIndex, setInteractivePageIndex] = useState(0);
   const [selectedWord, setSelectedWord] = useState<any>(null);
+  const [interactiveNotice, setInteractiveNotice] = useState("");
   const [isStage2Processing, setIsStage2Processing] = useState(false);
   const [stage2Progress, setStage2Progress] = useState("");
 
@@ -533,10 +534,22 @@ function App() {
   function handleInteractiveWordSelect(word: any, allWords: any[]) {
     setSelectedWord({
       ...word,
+      lineWords: allWords.filter(
+        (item: any) =>
+          item.page === word.page &&
+          item.lineId === word.lineId
+      ),
     });
+    setInteractiveNotice("");
 
     const sentences = translationResult?.sentences || [];
-    if (!sentences.length || !audioResult?.segments?.length) return;
+    if (!sentences.length || !audioResult?.segments?.length) {
+      setActiveSentenceIndex(null);
+      setInteractiveNotice(
+        "No audio yet. Translate and generate audio first."
+      );
+      return;
+    }
 
     const sentenceIndex = findSentenceForWord(
       word.globalIndex,
@@ -544,14 +557,26 @@ function App() {
       sentences
     );
 
-    if (sentenceIndex === null) return;
+    if (sentenceIndex === null) {
+      audioRef.current?.pause();
+      setActiveSentenceIndex(null);
+      setInteractiveNotice(
+        "This word is not part of a spoken sentence, for example a heading."
+      );
+      return;
+    }
 
     const segment = audioResult.segments.find(
       (item: any) => item.index === sentenceIndex
     );
 
     const audio = audioRef.current;
-    if (!segment || !audio) return;
+    if (!segment || !audio) {
+      audioRef.current?.pause();
+      setActiveSentenceIndex(null);
+      setInteractiveNotice("Audio is unavailable for this sentence.");
+      return;
+    }
 
     audio.currentTime = segment.start;
     audio.play().catch(console.error);
@@ -620,6 +645,7 @@ function App() {
     setAudioResult(null);
     setInteractivePageIndex(0);
     setSelectedWord(null);
+    setInteractiveNotice("");
     setStage2Progress("");
 
     if (fileInput.current) {
@@ -657,6 +683,21 @@ function App() {
     const interactiveWords = allOcrWords.filter(
       (word: any) => word.page === interactivePage?.page
     );
+
+    const lineBounds = new Map<string, { top: number; bottom: number }>();
+
+    for (const word of interactiveWords) {
+      if (!word.bbox || word.bbox.length !== 4) continue;
+
+      const key = `${word.page}:${word.lineId}`;
+      const [, y1, , y2] = word.bbox;
+      const bounds = lineBounds.get(key);
+
+      lineBounds.set(key, {
+        top: Math.min(bounds?.top ?? y1, y1),
+        bottom: Math.max(bounds?.bottom ?? y2, y2),
+      });
+    }
 
     const sentenceRanges = findSentenceWordRanges(
       allOcrWords,
@@ -1162,6 +1203,7 @@ function App() {
                             onClick={() => {
                               setInteractivePageIndex((current) => current - 1);
                               setSelectedWord(null);
+                              setInteractiveNotice("");
                             }}
                           >
                             Previous
@@ -1177,6 +1219,7 @@ function App() {
                             onClick={() => {
                               setInteractivePageIndex((current) => current + 1);
                               setSelectedWord(null);
+                              setInteractiveNotice("");
                             }}
                           >
                             Next
@@ -1205,6 +1248,12 @@ function App() {
                               }
 
                               const [x1, y1, x2, y2] = word.bbox;
+                              const line = lineBounds.get(
+                                `${word.page}:${word.lineId}`
+                              );
+                              const lineTop = line ? line.top : y1;
+                              const lineBottom = line ? line.bottom : y2;
+                              const padY = (lineBottom - lineTop) * 0.12;
                               const isSelected =
                                 selectedWord?.id === word.id &&
                                 selectedWord?.page === interactivePage.page;
@@ -1221,10 +1270,10 @@ function App() {
                                       : ""
                                   } ${isSelected ? "selected" : ""}`}
                                   style={{
-                                    left: `${(x1 / interactivePage.width) * 100}%`,
-                                    top: `${(y1 / interactivePage.height) * 100}%`,
-                                    width: `${((x2 - x1) / interactivePage.width) * 100}%`,
-                                    height: `${((y2 - y1) / interactivePage.height) * 100}%`,
+                                    left: `${((x1 - 1) / interactivePage.width) * 100}%`,
+                                    top: `${((lineTop - padY) / interactivePage.height) * 100}%`,
+                                    width: `${((x2 - x1 + 2) / interactivePage.width) * 100}%`,
+                                    height: `${((lineBottom - lineTop + padY * 2) / interactivePage.height) * 100}%`,
                                   }}
                                   onClick={() =>
                                     handleInteractiveWordSelect(
@@ -1238,6 +1287,81 @@ function App() {
                               );
                             })}
                           </div>
+
+                          {selectedWord?.page === interactivePage.page &&
+                            selectedWord.bbox?.length === 4 &&
+                            (() => {
+                              const [x1, y1, x2, y2] = selectedWord.bbox;
+                              const line = lineBounds.get(
+                                `${selectedWord.page}:${selectedWord.lineId}`
+                              );
+                              const top = line ? line.top : y1;
+                              const bottom = line ? line.bottom : y2;
+                              const placeBelow =
+                                top / interactivePage.height < 0.1 ||
+                                bottom / interactivePage.height > 0.9;
+
+                              return (
+                                <div
+                                  className={`word-bubble ${placeBelow ? "below" : "above"}`}
+                                  style={{
+                                    left: `${(((x1 + x2) / 2) / interactivePage.width) * 100}%`,
+                                    top: `${((placeBelow ? bottom : top) / interactivePage.height) * 100}%`,
+                                  }}
+                                  aria-hidden="true"
+                                >
+                                  <div className="word-bubble-line">
+                                    {(() => {
+                                      const words = selectedWord.lineWords || [];
+                                      if (!words.length) {
+                                        return (
+                                          <span
+                                            className="word-bubble-word focused"
+                                          >
+                                            {selectedWord.text}
+                                          </span>
+                                        );
+                                      }
+
+                                      const index = words.findIndex(
+                                        (word: any) =>
+                                          word.globalIndex === selectedWord.globalIndex
+                                      );
+                                      const currentIndex = Math.max(0, index);
+                                      const from = Math.max(0, currentIndex - 2);
+                                      const to = Math.min(words.length, currentIndex + 3);
+
+                                      return (
+                                        <>
+                                          {from > 0 && (
+                                            <span className="word-bubble-more">…</span>
+                                          )}
+
+                                          {words.slice(from, to).map(
+                                            (word: any, i: number) => (
+                                              <span
+                                                key={`${selectedWord.page}-${selectedWord.lineId}-${from + i}`}
+                                                className={`word-bubble-word ${
+                                                  from + i === currentIndex
+                                                    ? "focused"
+                                                    : ""
+                                                }`}
+                                              >
+                                                {word.text}
+                                              </span>
+                                            )
+                                          )}
+
+                                          {to < words.length && (
+                                            <span className="word-bubble-more">…</span>
+                                          )}
+                                        </>
+                                      );
+                                    })()}
+                                  </div>
+                                </div>
+                              );
+                            })()}
                         </div>
 
                         <div className="selected-word-panel" aria-live="polite">
@@ -1261,6 +1385,11 @@ function App() {
                             <p>Select a word to see it here.</p>
                           )}
                         </div>
+                        {interactiveNotice && (
+                          <p className="interactive-notice" role="status">
+                            {interactiveNotice}
+                          </p>
+                        )}
                       </>
                     )}
                   </div>
