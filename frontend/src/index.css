@@ -1255,3 +1255,146 @@ img {
     display: none;
   }
 }
+
+/* Interactive Reading */
+.interactive-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.interactive-toolbar span {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reader-page-button {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+}
+
+.reader-page-button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.reader-page-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.reader-instruction {
+  margin-bottom: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.interactive-page {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #f1f1f1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  line-height: 0;
+}
+
+.interactive-page-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.interactive-word-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.interactive-word {
+  position: absolute;
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.interactive-word:hover {
+  background: rgb(37 99 235 / 12%);
+  border-color: rgb(37 99 235 / 55%);
+}
+
+.interactive-word.selected {
+  background: rgb(37 99 235 / 28%);
+  border: 2px solid var(--color-primary);
+}
+
+.interactive-word:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.selected-word-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.selected-word-label {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.selected-word-panel strong {
+  font-size: 1.25rem;
+  color: var(--color-primary);
+}
+
+.selected-word-details {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.selected-word-panel p {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.interactive-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.interactive-empty svg {
+  color: var(--color-primary);
+  margin-bottom: 0.75rem;
+}
+
+.interactive-empty h4 {
+  margin-bottom: 0.5rem;
+}
+
+.interactive-empty p {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}

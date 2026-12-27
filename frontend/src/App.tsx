@@ -93,6 +93,8 @@ function App() {
   const [audioResult, setAudioResult] = useState<any>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [activeSentenceIndex, setActiveSentenceIndex] = useState<number | null>(null);
+  const [interactivePageIndex, setInteractivePageIndex] = useState(0);
+  const [selectedWord, setSelectedWord] = useState<any>(null);
   const [isStage2Processing, setIsStage2Processing] = useState(false);
   const [stage2Progress, setStage2Progress] = useState("");
 
@@ -156,6 +158,9 @@ function App() {
     }
 
     const ocrJson = await jsonResponse.json();
+    console.log("OCR JSON keys:", Object.keys(ocrJson));
+    console.log("OCR pages:", ocrJson.pages?.length);
+    console.log("First page:", ocrJson.pages?.[0]);
 
     const corrections = includeCorrections && correctionsResponse
       ? await correctionsResponse.json()
@@ -305,24 +310,17 @@ function App() {
           : "Preparing your results..."
       );
 
-      if (outputFormat === "searchable_pdf") {
-        setDocumentData({
-          document_id: documentId,
-          pages: [],
-          original_filename: selectedFile.name,
-          original_type: selectedFile.type,
-        });
+      await fetchDocumentResults(
+        documentId,
+        outputFormat !== "searchable_pdf"
+      );
 
-        setCorrectionData(null);
-      } else {
-        await fetchDocumentResults(documentId, true);
-
-        setDocumentData((current: any) => ({
-          ...current,
-          original_filename: selectedFile.name,
-          original_type: selectedFile.type,
-        }));
-      }
+      setDocumentData((current: any) => ({
+        ...current,
+        document_id: documentId,
+        original_filename: selectedFile.name,
+        original_type: selectedFile.type,
+      }));
     } catch (error: any) {
       setProgress("");
       setMessage(error.message || "Something went wrong.");
@@ -501,6 +499,8 @@ function App() {
     setStage2Mode(null);
     setTranslationResult(null);
     setAudioResult(null);
+    setInteractivePageIndex(0);
+    setSelectedWord(null);
     setStage2Progress("");
 
     if (fileInput.current) {
@@ -514,6 +514,19 @@ function App() {
     const statistics = correctionData?.correction_statistics || {};
     const corrections = correctionData?.corrections || [];
     const pages = documentData.pages || [];
+    const interactivePage = pages[interactivePageIndex];
+
+    const interactiveWords = interactivePage?.blocks?.flatMap(
+      (block: any) =>
+        (block.paragraphs || []).flatMap((paragraph: any) =>
+          (paragraph.lines || []).flatMap((line: any) =>
+            (line.words || []).map((word: any) => ({
+              ...word,
+              lineId: line.id,
+            }))
+          )
+        )
+    ) || [];
 
     return (
       <div className="home-shell">
@@ -973,16 +986,128 @@ function App() {
                     <button
                       className="close-panel"
                       onClick={() => setStage2Mode(null)}
+                      aria-label="Close interactive reading"
                     >
                       <X size={18} />
                     </button>
                   </div>
                   <div className="stage2-panel-content">
-                    <p>Synchronized text highlighting with audio playback.</p>
-                    <div className="interactive-placeholder">
-                      <Headphones size={48} />
-                      <p>Coming in next release</p>
-                    </div>
+                    {!pages.length ? (
+                      <div className="interactive-empty">
+                        <BookOpen size={36} />
+                        <h4>Scanned page data unavailable</h4>
+                        <p>
+                          Interactive Reading requires the structured OCR page data.
+                          This document does not currently contain it.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="interactive-toolbar">
+                          <button
+                            className="reader-page-button"
+                            disabled={interactivePageIndex === 0}
+                            onClick={() => {
+                              setInteractivePageIndex((current) => current - 1);
+                              setSelectedWord(null);
+                            }}
+                          >
+                            Previous
+                          </button>
+
+                          <span>
+                            Page {interactivePageIndex + 1} of {pages.length}
+                          </span>
+
+                          <button
+                            className="reader-page-button"
+                            disabled={interactivePageIndex >= pages.length - 1}
+                            onClick={() => {
+                              setInteractivePageIndex((current) => current + 1);
+                              setSelectedWord(null);
+                            }}
+                          >
+                            Next
+                          </button>
+                        </div>
+
+                        <p className="reader-instruction">
+                          Tap a word on the scanned page to select it.
+                        </p>
+
+                        <div className="interactive-page">
+                          <img
+                            className="interactive-page-image"
+                            src={`/api/documents/${documentData.document_id}/pages/${interactivePage.page}/image`}
+                            alt={`Scanned page ${interactivePage.page}`}
+                          />
+
+                          <div className="interactive-word-layer">
+                            {interactiveWords.map((word: any) => {
+                              if (
+                                !word.bbox ||
+                                word.bbox.length !== 4 ||
+                                !word.text
+                              ) {
+                                return null;
+                              }
+
+                              const [x1, y1, x2, y2] = word.bbox;
+                              const isSelected =
+                                selectedWord?.id === word.id &&
+                                selectedWord?.page === interactivePage.page;
+
+                              return (
+                                <button
+                                  key={`${interactivePage.page}-${word.id}`}
+                                  type="button"
+                                  className={`interactive-word ${isSelected ? "selected" : ""}`}
+                                  style={{
+                                    left: `${(x1 / interactivePage.width) * 100}%`,
+                                    top: `${(y1 / interactivePage.height) * 100}%`,
+                                    width: `${((x2 - x1) / interactivePage.width) * 100}%`,
+                                    height: `${((y2 - y1) / interactivePage.height) * 100}%`,
+                                  }}
+                                  onClick={() =>
+                                    setSelectedWord({
+                                      id: word.id,
+                                      text: word.text,
+                                      page: interactivePage.page,
+                                      lineId: word.lineId,
+                                      confidence: word.conf,
+                                    })
+                                  }
+                                  aria-label={`Select word: ${word.text}`}
+                                  title={word.text}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="selected-word-panel" aria-live="polite">
+                          {selectedWord ? (
+                            <>
+                              <span className="selected-word-label">
+                                Selected word
+                              </span>
+                              <strong>{selectedWord.text}</strong>
+                              <span className="selected-word-details">
+                                Page {selectedWord.page}
+                                {" · "}
+                                OCR confidence: {
+                                  typeof selectedWord.confidence === "number"
+                                    ? `${selectedWord.confidence.toFixed(1)}%`
+                                    : "Unavailable"
+                                }
+                              </span>
+                            </>
+                          ) : (
+                            <p>Select a word to see it here.</p>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}

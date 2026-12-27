@@ -1,4 +1,5 @@
 import json
+import mimetypes
 import os
 import uuid
 from pathlib import Path
@@ -242,6 +243,47 @@ def download_document(document_id: str, type: str):
         path=file_path,
         media_type=media_type,
         filename=filename,
+    )
+
+
+@router.get("/api/documents/{document_id}/pages/{page_number}/image")
+def get_page_image(document_id: str, page_number: int):
+    document_id = validate_document_id(document_id)
+    if page_number < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Page number must be at least 1.",
+        )
+
+    page_image = (
+        RESULTS_DIR / f"{document_id}_page_{page_number}.png"
+    )
+    if page_image.is_file():
+        return FileResponse(
+            path=page_image,
+            media_type="image/png",
+        )
+
+    if page_number == 1:
+        matching_files = list(UPLOAD_DIR.glob(f"{document_id}.*"))
+        allowed_extensions = {
+            ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"
+        }
+        for source_file in matching_files:
+            if (
+                source_file.is_file()
+                and source_file.suffix.lower() in allowed_extensions
+            ):
+                media_type, _ = mimetypes.guess_type(source_file.name)
+                if media_type and media_type.startswith("image/"):
+                    return FileResponse(
+                        path=source_file,
+                        media_type=media_type,
+                    )
+
+    raise HTTPException(
+        status_code=404,
+        detail="Page image not found.",
     )
 
 
