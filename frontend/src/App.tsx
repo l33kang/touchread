@@ -70,6 +70,98 @@ const STAGE2_FEATURES = [
   },
 ];
 
+function normalizeReadingToken(value: string) {
+  return value
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function findSentenceForWord(
+  wordIndex: number,
+  words: any[],
+  sentences: any[]
+) {
+  let cursor = 0;
+
+  for (const sentence of sentences) {
+    const sentenceTokens = (sentence.source_text || "")
+      .split(/\s+/)
+      .map(normalizeReadingToken)
+      .filter(Boolean);
+
+    if (!sentenceTokens.length) continue;
+
+    let matchStart = -1;
+
+    for (
+      let start = cursor;
+      start <= words.length - sentenceTokens.length;
+      start++
+    ) {
+      const matches = sentenceTokens.every(
+        (token: string, offset: number) =>
+          normalizeReadingToken(words[start + offset]?.text || "") === token
+      );
+
+      if (matches) {
+        matchStart = start;
+        break;
+      }
+    }
+
+    if (matchStart !== -1) {
+      const matchEnd = matchStart + sentenceTokens.length - 1;
+
+      if (wordIndex >= matchStart && wordIndex <= matchEnd) {
+        return sentence.index;
+      }
+
+      cursor = matchEnd + 1;
+    }
+  }
+
+  return null;
+}
+
+function findSentenceWordRanges(words: any[], sentences: any[]) {
+  let cursor = 0;
+
+  return sentences.map((sentence: any) => {
+    const tokens = (sentence.source_text || "")
+      .split(/\s+/)
+      .map(normalizeReadingToken)
+      .filter(Boolean);
+
+    if (!tokens.length) {
+      return { index: sentence.index, start: -1, end: -1 };
+    }
+
+    for (
+      let start = cursor;
+      start <= words.length - tokens.length;
+      start++
+    ) {
+      const matches = tokens.every(
+        (token: string, offset: number) =>
+          normalizeReadingToken(words[start + offset]?.text || "") === token
+      );
+
+      if (matches) {
+        const end = start + tokens.length - 1;
+        cursor = end + 1;
+
+        return {
+          index: sentence.index,
+          start,
+          end,
+        };
+      }
+    }
+
+    return { index: sentence.index, start: -1, end: -1 };
+  });
+}
+
 function App() {
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -438,6 +530,33 @@ function App() {
     setActiveSentenceIndex(currentSegment?.index ?? null);
   }
 
+  function handleInteractiveWordSelect(word: any, allWords: any[]) {
+    setSelectedWord({
+      ...word,
+    });
+
+    const sentences = translationResult?.sentences || [];
+    if (!sentences.length || !audioResult?.segments?.length) return;
+
+    const sentenceIndex = findSentenceForWord(
+      word.globalIndex,
+      allWords,
+      sentences
+    );
+
+    if (sentenceIndex === null) return;
+
+    const segment = audioResult.segments.find(
+      (item: any) => item.index === sentenceIndex
+    );
+
+    const audio = audioRef.current;
+    if (!segment || !audio) return;
+
+    audio.currentTime = segment.start;
+    audio.play().catch(console.error);
+  }
+
   async function handleTTS() {
     if (!documentData?.document_id) return;
 
@@ -516,17 +635,37 @@ function App() {
     const pages = documentData.pages || [];
     const interactivePage = pages[interactivePageIndex];
 
-    const interactiveWords = interactivePage?.blocks?.flatMap(
-      (block: any) =>
-        (block.paragraphs || []).flatMap((paragraph: any) =>
-          (paragraph.lines || []).flatMap((line: any) =>
-            (line.words || []).map((word: any) => ({
-              ...word,
-              lineId: line.id,
-            }))
+    const allOcrWords = pages
+      .flatMap((page: any) =>
+        (page.blocks || []).flatMap((block: any) =>
+          (block.paragraphs || []).flatMap((paragraph: any) =>
+            (paragraph.lines || []).flatMap((line: any) =>
+              (line.words || []).map((word: any) => ({
+                ...word,
+                page: page.page,
+                lineId: line.id,
+              }))
+            )
           )
         )
-    ) || [];
+      )
+      .map((word: any, globalIndex: number) => ({
+        ...word,
+        globalIndex,
+      }));
+
+    const interactiveWords = allOcrWords.filter(
+      (word: any) => word.page === interactivePage?.page
+    );
+
+    const sentenceRanges = findSentenceWordRanges(
+      allOcrWords,
+      translationResult?.sentences || []
+    );
+
+    const activeSentenceRange = sentenceRanges.find(
+      (range: any) => range.index === activeSentenceIndex
+    );
 
     return (
       <div className="home-shell">
@@ -1003,6 +1142,19 @@ function App() {
                       </div>
                     ) : (
                       <>
+                        {audioResult?.audio_url && (
+                          <div className="interactive-audio">
+                            <h4>Audio Reading</h4>
+                            <audio
+                              ref={audioRef}
+                              controls
+                              src={audioResult.audio_url}
+                              onTimeUpdate={handleAudioTimeUpdate}
+                              onEnded={() => setActiveSentenceIndex(null)}
+                            />
+                          </div>
+                        )}
+
                         <div className="interactive-toolbar">
                           <button
                             className="reader-page-button"
@@ -1061,7 +1213,13 @@ function App() {
                                 <button
                                   key={`${interactivePage.page}-${word.id}`}
                                   type="button"
-                                  className={`interactive-word ${isSelected ? "selected" : ""}`}
+                                  className={`interactive-word ${
+                                    activeSentenceRange &&
+                                    word.globalIndex >= activeSentenceRange.start &&
+                                    word.globalIndex <= activeSentenceRange.end
+                                      ? "active-sentence"
+                                      : ""
+                                  } ${isSelected ? "selected" : ""}`}
                                   style={{
                                     left: `${(x1 / interactivePage.width) * 100}%`,
                                     top: `${(y1 / interactivePage.height) * 100}%`,
@@ -1069,13 +1227,10 @@ function App() {
                                     height: `${((y2 - y1) / interactivePage.height) * 100}%`,
                                   }}
                                   onClick={() =>
-                                    setSelectedWord({
-                                      id: word.id,
-                                      text: word.text,
-                                      page: interactivePage.page,
-                                      lineId: word.lineId,
-                                      confidence: word.conf,
-                                    })
+                                    handleInteractiveWordSelect(
+                                      word,
+                                      allOcrWords
+                                    )
                                   }
                                   aria-label={`Select word: ${word.text}`}
                                   title={word.text}

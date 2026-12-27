@@ -1398,3 +1398,22 @@ img {
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
+
+.interactive-audio {
+  margin-bottom: 1.25rem;
+}
+
+.interactive-audio h4 {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.interactive-audio audio {
+  width: 100%;
+}
+
+.interactive-word.active-sentence:not(.selected) {
+  background: rgb(22 163 74 / 18%);
+  border: 1px solid rgb(22 163 74 / 65%);
+  border-radius: 2px;
+}
